@@ -17,10 +17,12 @@ import {
   MEME_ABSURDITY,
   SSR_ABSURDITY,
   MERIT_MILESTONES,
+  XHS_URL,
+  XHS_SHARE_TEXT,
 } from './config.js';
 import { unlockAudio, playSfx, playRattle, playDing, playWoodFish, isMuted, setMuted } from './audio.js';
 import { renderCard } from './card.js';
-import { shareCard, platformLinks, downloadBlob, fileName, isWeChat, isMobile } from './share.js';
+import { shareCard, platformLinks, downloadBlob, fileName, isWeChat, isMobile, copyText } from './share.js';
 
 const $ = (id) => document.getElementById(id);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -54,31 +56,33 @@ function renderGlobal(data) {
   if (!data || !data.enabled) return;
   $('globalStats').hidden = false;
   [
+    ['gVisitors', data.visitors],
     ['gUsers', data.users],
     ['gDraws', data.draws],
     ['gSSR', data.ssr],
   ].forEach(([id, n]) => {
     const el = $(id);
-    const text = n.toLocaleString('en-US');
+    const text = (Number(n) || 0).toLocaleString('en-US');
     if (el.textContent !== text) {
       el.textContent = text;
       retrigger(el, 'bump');
     }
   });
 }
-fetch('/api/stats')
-  .then((r) => (r.ok ? r.json() : null))
-  .then(renderGlobal)
-  .catch(() => {});
-function reportDraw(fortune) {
-  fetch('/api/stats', {
+function postStats(payload) {
+  return fetch('/api/stats', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ vid: stats.vid, tier: fortune.tier }),
+    body: JSON.stringify({ vid: stats.vid, ...payload }),
   })
     .then((r) => (r.ok ? r.json() : null))
     .then(renderGlobal)
     .catch(() => {});
+}
+// 打开页面就登记一次访问（按 vid 去重），返回的数字已经包含自己，不用刷新才看到 +1
+postStats({ event: 'visit' });
+function reportDraw(fortune) {
+  postStats({ event: 'draw', tier: fortune.tier });
 }
 
 // ---------------- 静态内容 ----------------
@@ -258,7 +262,7 @@ function showResult(fortune, extras, { quiet = false } = {}) {
   $('rText').textContent = fortune.text;
   $('rYi').textContent = extras.yi;
   $('rJi').textContent = extras.ji;
-  $('rPlace').textContent = `幸运地点：${extras.place}`;
+  $('rPlace').textContent = extras.place;
   $('rAbs').textContent = `${extras.absurdity}%`;
   $('rAbsBar').style.width = '0';
   $('rDrop').hidden = !extras.drop;
@@ -410,6 +414,15 @@ $('mute').addEventListener('click', () => {
   setMuted(!isMuted());
   renderMute();
   toast(isMuted() ? '已静音（奶蛙很伤心）' : '声音开了，注意周围的人');
+});
+
+// ---------------- 小红书讣告入口 ----------------
+$('xhsLink').href = XHS_URL;
+$('xhsLink').addEventListener('click', async (e) => {
+  if (!isWeChat) return; // 手机浏览器会自己唤起小红书 App / 网页，电脑直接开网页
+  e.preventDefault();
+  const ok = await copyText(XHS_SHARE_TEXT);
+  toast(ok ? '微信不让跳小红书 😤 口令已复制，打开小红书 App 就能看到' : '微信不让跳小红书，请点右上角 ··· 用浏览器打开', 4000);
 });
 
 // ---------------- 朋友分享进来的 ?sign= ----------------

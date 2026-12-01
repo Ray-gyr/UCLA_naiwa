@@ -8,7 +8,9 @@
 - **抽签规则**：无限抽，按稀有度**加权随机**。[src/config.js](src/config.js) 的 `TIER_ODDS` 写的是**每个等级的总概率（%）**，等级内平均分。数字故意凑 67 / 69 / 91 梗：SSR 0.91、上上签 6.7、大吉 9.1、中吉 6.9、小吉 6.7、大凶 69.69（合计 100）。改的时候保持这种梗数字风格。
 - **抽象指数**：一半概率出梗数字（67、69、91、6.7、9.1、69.69…，见 `MEME_ABSURDITY`），SSR 固定爆表（`SSR_ABSURDITY`）。
 - **功德里程碑**（`MERIT_MILESTONES`，每 100 一轮循环）：10「然而并没有什么用」、50「Huss Huss Huss」、67「6767676767」、91「还有暗广」、100 → **下一发必中 SSR**，且优先给没抽到过的 SSR，全抽到过就排除上一次的（`drawGuaranteedSSR`）。分享加的功德也会触发里程碑。
-- **全站统计**：累计多少人抽过签 + 一共抽了多少签（+ SSR 出货数），见下面「全站统计」。
+- **全站统计**：来过的人、抽过签的人、一共抽了多少签、SSR 出货数，四个小格子。**打开页面就要算 +1**（用户要求进来立刻看到自己），见下面「全站统计」。
+- **小红书引流入口**：首页统计下面的黑色「🕯️ 奶蛙讣告 · 去小红书上香」卡片，链接在 `XHS_URL`（config.js）。微信里点不开小红书，点击改为复制 `XHS_SHARE_TEXT`（带口令）并提示去小红书 App 粘贴。
+- **手机一屏原则**（用户要求）：结果弹窗必须在手机一屏内放下（iPhone Safari 可视区约 390×664，最长签文「水漫金山」也要放下）；首页在 390×664 内要看到标题、签筒、求签按钮、统计和小红书入口。改布局后用这两个尺寸 + 375×548 测。
 - **分享**：
   - 系统分享面板（Web Share API，带 PNG 图片文件）；不支持时电脑端回退为「复制图片到剪贴板」，再不行就下载。
   - 平台按钮：X、微博、Facebook（这些只能带链接 + 文案，不能带图）。
@@ -83,7 +85,8 @@ vite.config.js     把 __SITE_URL__ 替换成绝对域名（og:image 需要）�
 
 ## 全站统计
 
-- 线上：[api/stats.js](api/stats.js)，`GET` 读、`POST {vid, tier}` 记一次抽签。人数用 Redis HyperLogLog（`PFADD`/`PFCOUNT`）按匿名 vid 去重，抽签数和 SSR 数用 `INCR`。直接调 Upstash REST API，没有 npm 依赖。
+- 线上：[api/stats.js](api/stats.js)。`GET` 读；`POST {vid, event:'visit'}` 页面加载时调（登记来过的人，返回值已含自己）；`POST {vid, event:'draw', tier}` 每次抽签调。人数用 Redis HyperLogLog（`naiwa:visitors` 来过 / `naiwa:users` 抽过签，`PFADD`/`PFCOUNT`）按匿名 vid 去重，抽签数和 SSR 数用 `INCR`。直接调 Upstash REST API，没有 npm 依赖。
+- 本地 `.env` 里有 `UPSTASH_REDIS_REST_URL/TOKEN`（已 gitignore，别提交）。只读验证可以：`node --env-file=.env -e "import('./api/stats.js').then(async m=>console.log(await (await m.GET()).text()))"`。**不要用 POST 测线上库**，会污染真实数据。
 - 需要在 Vercel 项目里 Storage → Marketplace 接入 **Upstash Redis**（免费档够用），它会注入 `KV_REST_API_URL` / `KV_REST_API_TOKEN`（或 `UPSTASH_REDIS_REST_*`）。没接入时接口返回 `{enabled:false}`，前端隐藏全站统计，不报错。
 - 本地 `npm run dev` 由 vite.config.js 里的 mock 提供假数据（内存里，重启清零），只是为了能看 UI。
 - 访客 id 不用 `crypto.randomUUID`（局域网 http 不是安全上下文，没有这个 API）。

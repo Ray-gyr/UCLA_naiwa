@@ -97,15 +97,15 @@ button {
 .top {
   position: relative;
   text-align: center;
-  padding: 18px 16px 4px;
+  padding: 10px 16px 0;
 }
 
 .mute {
   position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 44px;
-  height: 44px;
+  top: 8px;
+  right: 10px;
+  width: 40px;
+  height: 40px;
   border: 3px solid var(--ink);
   border-radius: 50%;
   background: #fff;
@@ -123,18 +123,18 @@ button {
 
 .title-small {
   display: inline-block;
-  font-size: 22px;
+  font-size: 17px;
   letter-spacing: 0.3em;
-  padding: 4px 10px 4px 14px;
+  padding: 3px 8px 3px 12px;
   background: var(--ink);
   color: var(--yellow);
   transform: rotate(-4deg);
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .title-big {
   display: block;
-  font-size: clamp(56px, 17vw, 104px);
+  font-size: clamp(48px, 14.5vw, 96px);
   background: var(--rainbow);
   background-size: 200% 100%;
   -webkit-background-clip: text;
@@ -163,8 +163,8 @@ button {
 }
 
 .subtitle {
-  margin: 10px 0 0;
-  font-size: 16px;
+  margin: 6px 0 0;
+  font-size: 14px;
 }
 
 .friend-banner {
@@ -185,7 +185,7 @@ button {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 8px 16px 24px;
+  padding: 4px 16px 20px;
 }
 
 .stage {
@@ -193,22 +193,22 @@ button {
   align-items: flex-end;
   justify-content: center;
   gap: 8px;
-  margin-top: 14px;
-  min-height: 250px;
+  margin-top: 30px; /* 给气泡留位置 */
+  min-height: 0;
 }
 
 .tube-wrap {
   position: relative;
-  width: 130px;
-  height: 240px;
+  width: 110px;
+  height: 196px;
 }
 
 .tube {
   position: absolute;
   bottom: 0;
   left: 0;
-  width: 130px;
-  height: 240px;
+  width: 110px;
+  height: 196px;
   transform-origin: 50% 90%;
 }
 
@@ -232,8 +232,8 @@ button {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 120px;
-  height: 120px;
+  bottom: 100px;
+  height: 96px;
 }
 
 .sticks i {
@@ -253,9 +253,9 @@ button {
 .tube-body {
   position: absolute;
   bottom: 0;
-  left: 8px;
-  width: 114px;
-  height: 140px;
+  left: 6px;
+  width: 98px;
+  height: 116px;
   border: 4px solid var(--ink);
   border-radius: 14px 14px 22px 22px;
   background:
@@ -269,7 +269,7 @@ button {
 
 .tube-body span {
   color: #ffe9a8;
-  font-size: 26px;
+  font-size: 22px;
   line-height: 1.05;
   text-align: center;
   text-shadow: 2px 2px 0 var(--ink);
@@ -278,9 +278,9 @@ button {
 .flying-stick {
   position: absolute;
   left: 50%;
-  bottom: 140px;
+  bottom: 116px;
   width: 16px;
-  height: 120px;
+  height: 100px;
   margin-left: -8px;
   border: 3px solid var(--ink);
   border-radius: 7px;
@@ -313,7 +313,7 @@ button {
   padding: 0;
   border: 0;
   background: none;
-  width: 150px;
+  width: 128px;
   -webkit-user-select: none;
   user-select: none;
   touch-action: manipulation;
@@ -321,7 +321,7 @@ button {
 
 .oracle img {
   display: block;
-  width: 150px;
+  width: 128px;
   height: auto;
   border: 4px solid var(--ink);
   border-radius: 50% 50% 18px 18px;
@@ -339,13 +339,13 @@ button {
   bottom: calc(100% + 10px);
   left: 50%;
   width: max-content;
-  max-width: 180px;
+  max-width: 170px;
   transform: translateX(-60%);
   background: #fff;
   border: 3px solid var(--ink);
   border-radius: 14px;
-  padding: 6px 10px;
-  font-size: 14px;
+  padding: 5px 9px;
+  font-size: 13px;
   line-height: 1.3;
   box-shadow: 3px 3px 0 var(--ink);
 }
@@ -361,8 +361,8 @@ button {
 
 .loading {
   min-height: 1.5em;
-  margin: 16px 0 8px;
-  font-size: 17px;
+  margin: 6px 0 6px;
+  font-size: 15px;
   text-align: center;
 }
 
@@ -370,8 +370,8 @@ button {
 .draw-btn {
   position: relative;
   z-index: 45; /* 压在乱飞的打盹奶蛙上面，免得点不到 */
-  font-size: 30px;
-  padding: 16px 34px;
+  font-size: 27px;
+  padding: 11px 32px;
   border: 4px solid var(--ink);
   border-radius: 999px;
   background: var(--pink);
@@ -414,17 +414,55 @@ button {
 }
 
 .stats {
-  margin: 18px 0 6px;
-  font-size: 15px;
+  margin: 12px 0 6px;
+  font-size: 14px;
   text-align: center;
 }
 
+/* 快乐体的 0 长得像缺字方块，数字换系统字体 */
+.stats b,
+.absurd b,
+.global-stats b {
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-weight: 800;
+}
+
+.stats b {
+  color: var(--pink);
+  font-size: 16px;
+}
+
+/* 全站统计：一排四个小格子 */
 .global-stats {
-  margin-top: 0;
-  padding: 6px 12px;
-  border: 2px dashed var(--ink);
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  width: min(440px, 100%);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.global-stats li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 2px 5px;
+  background: #fff;
+  border: 2px solid var(--ink);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.6);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.global-stats b {
+  font-size: 18px;
+  line-height: 1.15;
+  color: var(--pink);
+}
+
+.global-stats span {
+  font-size: 11px;
+  white-space: nowrap;
 }
 
 .global-stats b.bump {
@@ -442,27 +480,75 @@ button {
 }
 
 .guarantee {
-  margin: 0 0 12px;
-  padding: 6px 14px;
+  margin: 0 0 10px;
+  padding: 5px 14px;
   border: 3px solid var(--ink);
   border-radius: 999px;
   background: var(--rainbow);
   background-size: 200% 100%;
-  font-size: 16px;
+  font-size: 15px;
   box-shadow: 3px 3px 0 var(--ink);
   animation: rainbow-slide 1.5s linear infinite;
 }
 
-/* 快乐体的 0 长得像缺字方块，数字换系统字体 */
-.stats b,
-.absurd b {
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  font-weight: 800;
+/* 小红书讣告入口 */
+.xhs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(440px, 100%);
+  margin-top: 12px;
+  padding: 8px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: #1d1d1f;
+  color: #fff;
+  text-decoration: none;
+  box-shadow: 4px 4px 0 #ff2442;
 }
 
-.stats b {
-  color: var(--pink);
-  font-size: 18px;
+.xhs:active {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 #ff2442;
+}
+
+.xhs-candle {
+  font-size: 24px;
+  animation: flicker 1.4s ease-in-out infinite;
+}
+
+@keyframes flicker {
+  0%,
+  100% {
+    transform: rotate(-4deg) scale(1);
+    filter: brightness(1);
+  }
+  50% {
+    transform: rotate(4deg) scale(1.08);
+    filter: brightness(1.3);
+  }
+}
+
+.xhs-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.xhs-text b {
+  font-weight: normal;
+  font-size: 17px;
+}
+
+.xhs-text small {
+  font-size: 12px;
+  color: #ffb3c0;
+}
+
+.xhs-go {
+  font-size: 26px;
+  color: #ff2442;
 }
 
 .odds {
@@ -553,15 +639,16 @@ button {
   }
 }
 
+/* 结果卡片：紧凑布局，手机一屏放下（约 520px 高） */
 .result-card {
   position: relative;
-  width: min(440px, 100%);
+  width: min(420px, 100%);
   margin: auto 0;
   background: var(--paper);
   border: 4px solid var(--ink);
-  border-radius: 24px;
-  box-shadow: 10px 10px 0 var(--ink);
-  padding: 18px 18px 20px;
+  border-radius: 22px;
+  box-shadow: 8px 8px 0 var(--ink);
+  padding: 12px 14px 14px;
   outline: none;
   animation: pop-in 0.55s cubic-bezier(0.2, 1.6, 0.4, 1) both;
 }
@@ -579,14 +666,14 @@ button {
 
 .close {
   position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 40px;
-  height: 40px;
+  top: 8px;
+  right: 8px;
+  width: 38px;
+  height: 38px;
   border: 3px solid var(--ink);
   border-radius: 50%;
   background: #fff;
-  font-size: 18px;
+  font-size: 16px;
   line-height: 1;
 }
 
@@ -595,17 +682,18 @@ button {
   align-items: center;
   gap: 10px;
   padding-right: 44px;
+  min-height: 38px;
 }
 
 .r-tier {
   display: inline-block;
-  padding: 6px 16px;
+  padding: 3px 14px;
   border: 3px solid var(--ink);
   border-radius: 999px;
   background: var(--tier);
   color: var(--tier-ink);
-  font-size: 22px;
-  box-shadow: 3px 3px 0 var(--ink);
+  font-size: 18px;
+  box-shadow: 2px 2px 0 var(--ink);
 }
 
 [data-vibe='ssr'] .r-tier {
@@ -616,7 +704,7 @@ button {
 }
 
 .r-mood {
-  font-size: 22px;
+  font-size: 18px;
   color: var(--pink);
   transform: rotate(-6deg);
 }
@@ -626,15 +714,15 @@ button {
 }
 
 .r-name {
-  margin: 14px 0 8px;
+  margin: 4px 0 10px;
   text-align: center;
   font-weight: normal;
-  font-size: clamp(42px, 13vw, 60px);
-  line-height: 1.1;
+  font-size: clamp(32px, 10.5vw, 46px);
+  line-height: 1.15;
   color: var(--tier);
-  -webkit-text-stroke: 2px var(--ink);
+  -webkit-text-stroke: 1.5px var(--ink);
   paint-order: stroke fill;
-  text-shadow: 4px 4px 0 var(--ink);
+  text-shadow: 3px 3px 0 var(--ink);
 }
 
 [data-vibe='doom'] .r-name {
@@ -653,13 +741,21 @@ button {
   animation: rainbow-slide 1.2s linear infinite;
 }
 
+/* 图在左，宜/忌/地点/抽象在右 */
+.r-body {
+  display: grid;
+  grid-template-columns: clamp(112px, 38%, 168px) minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
 .r-figure {
-  margin: 8px auto 14px;
-  width: min(280px, 78%);
-  padding: 10px 10px 12px;
+  margin: 0;
+  padding: 5px 5px 7px;
   background: #fff;
   border: 3px solid var(--ink);
-  box-shadow: 6px 6px 0 var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
   transform: rotate(-3deg);
   animation: figure-in 0.7s 0.15s cubic-bezier(0.2, 1.8, 0.4, 1) both;
 }
@@ -681,34 +777,21 @@ button {
   background: #fff;
 }
 
-.r-text {
-  margin: 0 0 14px;
-  padding: 12px 14px;
-  font-size: 19px;
-  line-height: 1.55;
-  background: #fff;
-  border: 3px solid var(--ink);
-  border-radius: 14px;
-}
-
-[data-vibe='doom'] .r-text {
-  background: #2b0a3d;
-  color: #b6ff3b;
-}
-
 .r-meta {
   list-style: none;
-  margin: 0 0 12px;
+  margin: 0;
   padding: 0;
   display: grid;
-  gap: 8px;
-  font-size: 16px;
+  gap: 7px;
+  font-size: 14px;
+  line-height: 1.3;
 }
 
 .r-meta li {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
 }
 
 .chip {
@@ -716,13 +799,13 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 34px;
-  height: 30px;
-  padding: 0 6px;
+  min-width: 28px;
+  height: 24px;
+  padding: 0 5px;
   border: 2px solid var(--ink);
   border-radius: 999px;
   color: #fff;
-  font-size: 15px;
+  font-size: 13px;
 }
 
 .chip.yi {
@@ -741,9 +824,19 @@ button {
   background: var(--hot);
 }
 
+.r-meta li.absurd {
+  flex-wrap: wrap;
+  row-gap: 5px;
+}
+
+.absurd b {
+  color: var(--pink);
+  font-size: 17px;
+}
+
 .bar {
-  flex: 1;
-  height: 16px;
+  flex: 1 0 100%;
+  height: 10px;
   border: 2px solid var(--ink);
   border-radius: 99px;
   background: #fff;
@@ -758,15 +851,24 @@ button {
   transition: width 1.2s cubic-bezier(0.2, 1.4, 0.4, 1) 0.4s;
 }
 
-.absurd b {
-  color: var(--pink);
-  min-width: 4.2em;
-  text-align: right;
+.r-text {
+  margin: 0 0 10px;
+  padding: 9px 12px;
+  font-size: 16px;
+  line-height: 1.5;
+  background: #fff;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+}
+
+[data-vibe='doom'] .r-text {
+  background: #2b0a3d;
+  color: #b6ff3b;
 }
 
 .r-drop {
-  margin: 0 0 12px;
-  font-size: 15px;
+  margin: -2px 0 10px;
+  font-size: 13px;
   color: #7a1fa2;
   text-align: center;
 }
@@ -775,21 +877,22 @@ button {
   border: 3px solid var(--ink);
   border-radius: 14px;
   background: #fff;
-  padding: 12px 10px;
-  font-size: 18px;
-  box-shadow: 4px 4px 0 var(--ink);
+  padding: 10px 4px;
+  font-size: 16px;
+  white-space: nowrap;
+  box-shadow: 3px 3px 0 var(--ink);
   touch-action: manipulation;
 }
 
 .btn:active {
   transform: translate(3px, 3px);
-  box-shadow: 1px 1px 0 var(--ink);
+  box-shadow: 0 0 0 var(--ink);
 }
 
 .r-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
 }
 
 .btn-export {
@@ -805,9 +908,6 @@ button {
 }
 
 .btn-again {
-  display: block;
-  width: 100%;
-  margin-top: 12px;
   background: var(--yellow);
 }
 
@@ -816,9 +916,9 @@ button {
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-  font-size: 15px;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 13px;
 }
 
 .r-platforms a {
@@ -826,12 +926,30 @@ button {
   text-decoration: none;
   border: 2px solid var(--ink);
   border-radius: 999px;
-  padding: 5px 12px;
+  padding: 3px 11px;
   background: #fff;
 }
 
 .r-platforms a:active {
   background: var(--yellow);
+}
+
+/* 特别矮的屏幕（小屏手机 + 浏览器工具栏）再压一压 */
+@media (max-height: 680px) {
+  .result {
+    padding-top: 12px;
+  }
+  .r-name {
+    font-size: 30px;
+    margin-bottom: 6px;
+  }
+  .r-body {
+    grid-template-columns: clamp(100px, 32%, 140px) minmax(0, 1fr);
+  }
+  .r-text {
+    font-size: 15px;
+    padding: 7px 10px;
+  }
 }
 
 /* ---------- 导出预览 ---------- */

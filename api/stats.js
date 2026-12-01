@@ -4,13 +4,16 @@
 //   KV_REST_API_URL + KV_REST_API_TOKEN  或  UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN
 // 没配的时候返回 { enabled: false }，前端会隐藏全站统计。
 //
-// GET  /api/stats            -> { enabled, users, draws, ssr }
-// POST /api/stats {vid,tier} -> 记一次抽签，返回最新数字
+// GET  /api/stats                         -> { enabled, visitors, users, draws, ssr }
+// POST /api/stats {vid, event:'visit'}      -> 登记访问（打开页面时调），返回最新数字（已含自己）
+// POST /api/stats {vid, event:'draw', tier} -> 记一次抽签，返回最新数字
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 
-const K_USERS = 'naiwa:users'; // HyperLogLog：去重计人数，内存固定 ~12KB
+// HyperLogLog：按匿名 vid 去重计人数，内存固定 ~12KB
+const K_VISITORS = 'naiwa:visitors'; // 来过的人
+const K_USERS = 'naiwa:users'; // 抽过签的人
 const K_DRAWS = 'naiwa:draws';
 const K_SSR = 'naiwa:ssr';
 
@@ -26,10 +29,12 @@ async function redis(commands) {
   return (await r.json()).map((x) => x.result);
 }
 
-const READ = [['PFCOUNT', K_USERS], ['GET', K_DRAWS], ['GET', K_SSR]];
+const READ = [['PFCOUNT', K_VISITORS], ['PFCOUNT', K_USERS], ['GET', K_DRAWS], ['GET', K_SSR]];
 
-function shape([users, draws, ssr]) {
-  return { enabled: true, users: Number(users) || 0, draws: Number(draws) || 0, ssr: Number(ssr) || 0 };
+function shape([visitors, users, draws, ssr]) {
+  const n = (x) => Number(x) || 0;
+  // 老数据里只记了抽签的人，来过的人不可能比抽过签的人少
+  return { enabled: true, visitors: Math.max(n(visitors), n(users)), users: n(users), draws: n(draws), ssr: n(ssr) };
 }
 
 const json = (data, status = 200) =>
@@ -55,11 +60,12 @@ export async function POST(request) {
   } catch {}
   const vid = String(body.vid || '');
   if (!VID_RE.test(vid)) return json({ error: 'bad vid' }, 400);
-  const writes = [
-    ['PFADD', K_USERS, vid],
-    ['INCR', K_DRAWS],
-  ];
-  if (body.tier === 'SSR') writes.push(['INCR', K_SSR]);
+  const writes = [['PFADD', K_VISITORS, vid]];
+  // 没带 event 的老前端请求按抽签处理
+  if (body.event !== 'visit') {
+    writes.push(['PFADD', K_USERS, vid], ['INCR', K_DRAWS]);
+    if (body.tier === 'SSR') writes.push(['INCR', K_SSR]);
+  }
   try {
     const res = await redis([...writes, ...READ]);
     return json(shape(res.slice(writes.length)));

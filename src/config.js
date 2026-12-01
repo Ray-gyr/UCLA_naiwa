@@ -120,6 +120,7 @@ export const MARQUEE = [
   '本签文不构成任何选课建议',
   'Boelter Hall 内抽签无效（因为没信号）',
   '已开光 · 已过 RA 检查 · 已交 Late Fee',
+  '奶蛙讣告已发小红书，欢迎前往上香 🕯️',
 ];
 
 export const LOADING_LINES = [
@@ -160,5 +161,11 @@ export const DROP_LINES = [
   '这支签被奶蛙舔过，更灵了。',
   '奶蛙看了一眼你的签，笑出了声。',
 ];
+
+// 小红书引流：奶蛙讣告帖。xsec_token 参数别删，小红书网页版没它会打不开。
+export const XHS_URL =
+  'https://www.xiaohongshu.com/discovery/item/6ad162e3000000000202a79a?source=webshare&xhsshare=pc_web&xsec_token=ABdolv_d2bO1nO6jMqKlX6bW0c6dFq4_peE5D4PRyCF-g=&xsec_source=pc_share';
+// 微信里点不开小红书链接，改成复制这段「口令」，用户去小红书 App 里粘贴就能打开
+export const XHS_SHARE_TEXT = `【讣告｜悼念 UCLA 奶蛙 - 呱呱叫大教主 | 小红书 - 你的生活兴趣社区】 😆 T3CnX9WcEUWHbEE 😆 ${XHS_URL}`;
 
 export const FRIEND_BANNER = (title) => `你朋友抽到了${title}，点这里看看，然后轮到你了 👇`;

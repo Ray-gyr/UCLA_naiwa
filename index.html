@@ -35,11 +35,11 @@
         <div class="tube-wrap">
           <div class="tube" id="tube">
             <div class="sticks">
-              <i style="--r: -14deg; --h: 92px"></i>
-              <i style="--r: -6deg; --h: 108px"></i>
-              <i style="--r: 2deg; --h: 98px"></i>
-              <i style="--r: 9deg; --h: 112px"></i>
-              <i style="--r: 16deg; --h: 90px"></i>
+              <i style="--r: -14deg; --h: 76px"></i>
+              <i style="--r: -6deg; --h: 88px"></i>
+              <i style="--r: 2deg; --h: 82px"></i>
+              <i style="--r: 9deg; --h: 94px"></i>
+              <i style="--r: 16deg; --h: 74px"></i>
             </div>
             <div class="tube-body"><span>奶<br />蛙<br />签</span></div>
           </div>
@@ -59,11 +59,20 @@
       <button class="draw-btn" id="drawBtn" type="button">🙏 求一签 🙏</button>
 
       <p class="stats">
-        我：已抽 <b id="statDraws">0</b> 次 · 功德 <b id="statMerit">0</b> · SSR 出货 <b id="statSSR">0</b>
+        我：已抽 <b id="statDraws">0</b> 次 · 功德 <b id="statMerit">0</b> · SSR <b id="statSSR">0</b>
       </p>
-      <p class="stats global-stats" id="globalStats" hidden>
-        全站：<b id="gUsers">0</b> 位奶家人抽过签 · 共 <b id="gDraws">0</b> 签 · SSR 出货 <b id="gSSR">0</b>
-      </p>
+      <ul class="global-stats" id="globalStats" hidden aria-label="全站统计">
+        <li><b id="gVisitors">0</b><span>人来上香</span></li>
+        <li><b id="gUsers">0</b><span>人抽过签</span></li>
+        <li><b id="gDraws">0</b><span>签已抽出</span></li>
+        <li><b id="gSSR">0</b><span>次 SSR</span></li>
+      </ul>
+
+      <a class="xhs" id="xhsLink" target="_blank" rel="noopener noreferrer">
+        <span class="xhs-candle">🕯️</span>
+        <span class="xhs-text"><b>奶蛙讣告</b><small>享年四日 · 去小红书上香</small></span>
+        <span class="xhs-go">›</span>
+      </a>
 
       <details class="odds">
         <summary>概率公示（依据《奶蛙神社抽卡法》第 4 条）</summary>
@@ -87,24 +96,27 @@
           <span class="r-mood" id="rMood"></span>
         </div>
         <h2 class="r-name" id="rName"></h2>
-        <figure class="r-figure">
-          <img id="rImg" alt="" />
-        </figure>
+        <div class="r-body">
+          <figure class="r-figure">
+            <img id="rImg" alt="" />
+          </figure>
+          <ul class="r-meta">
+            <li><span class="chip yi">宜</span><span id="rYi"></span></li>
+            <li><span class="chip ji">忌</span><span id="rJi"></span></li>
+            <li><span class="chip place">📍</span><span id="rPlace"></span></li>
+            <li class="absurd">
+              <span class="chip abs">抽象</span>
+              <b id="rAbs"></b>
+              <span class="bar"><i id="rAbsBar"></i></span>
+            </li>
+          </ul>
+        </div>
         <p class="r-text" id="rText"></p>
-        <ul class="r-meta">
-          <li><span class="chip yi">宜</span><span id="rYi"></span></li>
-          <li><span class="chip ji">忌</span><span id="rJi"></span></li>
-          <li><span class="chip place">📍</span><span id="rPlace"></span></li>
-          <li class="absurd">
-            <span class="chip abs">抽象</span>
-            <span class="bar"><i id="rAbsBar"></i></span>
-            <b id="rAbs"></b>
-          </li>
-        </ul>
         <p class="r-drop" id="rDrop" hidden></p>
         <div class="r-actions">
-          <button class="btn btn-export" id="btnExport" type="button">🖼️ 导出签图</button>
-          <button class="btn btn-share" id="btnShare" type="button">📤 一键分享</button>
+          <button class="btn btn-export" id="btnExport" type="button">🖼️ 导出</button>
+          <button class="btn btn-share" id="btnShare" type="button">📤 分享</button>
+          <button class="btn btn-again" id="btnAgain" type="button">🔁 再抽</button>
         </div>
         <div class="r-platforms">
           <span>分享到</span>
@@ -112,7 +124,6 @@
           <a id="shareWeibo" target="_blank" rel="noopener noreferrer">微博</a>
           <a id="shareFb" target="_blank" rel="noopener noreferrer">Facebook</a>
         </div>
-        <button class="btn btn-again" id="btnAgain" type="button">🔁 不信邪，再抽一次</button>
       </div>
     </div>
 

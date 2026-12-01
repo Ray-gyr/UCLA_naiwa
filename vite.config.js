@@ -8,10 +8,11 @@ const siteUrl =
 
 // 本地开发时模拟 /api/stats（线上是 api/stats.js + Upstash Redis），数字存在内存里，重启清零
 function devStatsMock() {
+  const visitors = new Set();
   const users = new Set();
   let draws = 1234; // 给个假底数，本地看起来不寂寞
   let ssr = 9;
-  const snapshot = () => ({ enabled: true, users: users.size + 666, draws, ssr });
+  const snapshot = () => ({ enabled: true, visitors: visitors.size + 912, users: users.size + 666, draws, ssr });
   return {
     name: 'dev-stats-mock',
     apply: 'serve',
@@ -27,9 +28,12 @@ function devStatsMock() {
         req.on('end', () => {
           try {
             const body = JSON.parse(raw || '{}');
-            if (body.vid) users.add(body.vid);
-            draws++;
-            if (body.tier === 'SSR') ssr++;
+            if (body.vid) visitors.add(body.vid);
+            if (body.event !== 'visit') {
+              if (body.vid) users.add(body.vid);
+              draws++;
+              if (body.tier === 'SSR') ssr++;
+            }
           } catch {}
           send(snapshot());
         });
