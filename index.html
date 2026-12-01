@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffe14a" />
+    <title>UCLA 奶蛙神社 · 在线求签</title>
+    <meta name="description" content="UCLA 奶蛙神社在线求签：心诚则灵，心不诚也灵。抽一签看看你的 GPA、早八和 Waitlist 命运。" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="UCLA 奶蛙神社 · 在线求签" />
+    <meta property="og:description" content="心诚则灵，心不诚也灵。抽一签看看你本学期的命运。" />
+    <meta property="og:image" content="__SITE_URL__/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  </head>
+  <body>
+    <div class="bg" aria-hidden="true"></div>
+
+    <div class="marquee" aria-hidden="true"><div class="marquee-track" id="marquee"></div></div>
+
+    <header class="top">
+      <button class="mute" id="mute" type="button" aria-label="静音切换">🔊</button>
+      <h1 class="title" id="title">
+        <span class="title-small">UCLA</span>
+        <span class="title-big">奶蛙神社</span>
+      </h1>
+      <p class="subtitle">心诚则灵 · 心不诚也灵 · 灵不灵看 GPA</p>
+    </header>
+
+    <button class="friend-banner" id="friendBanner" type="button" hidden></button>
+
+    <main class="main">
+      <section class="stage">
+        <div class="tube-wrap">
+          <div class="tube" id="tube">
+            <div class="sticks">
+              <i style="--r: -14deg; --h: 92px"></i>
+              <i style="--r: -6deg; --h: 108px"></i>
+              <i style="--r: 2deg; --h: 98px"></i>
+              <i style="--r: 9deg; --h: 112px"></i>
+              <i style="--r: 16deg; --h: 90px"></i>
+            </div>
+            <div class="tube-body"><span>奶<br />蛙<br />签</span></div>
+          </div>
+          <div class="flying-stick" id="flyStick"></div>
+        </div>
+
+        <button class="oracle" id="oracle" type="button" aria-label="敲奶蛙积功德">
+          <img id="oracleImg" alt="" width="160" height="165" />
+          <span class="bubble" id="bubble">奶蛙正在思考你的命运</span>
+        </button>
+      </section>
+
+      <p class="loading" id="loading" aria-live="polite"></p>
+
+      <p class="guarantee" id="guarantee" hidden>🌈 功德圆满 · 下一发必中 SSR 🌈</p>
+
+      <button class="draw-btn" id="drawBtn" type="button">🙏 求一签 🙏</button>
+
+      <p class="stats">
+        我：已抽 <b id="statDraws">0</b> 次 · 功德 <b id="statMerit">0</b> · SSR 出货 <b id="statSSR">0</b>
+      </p>
+      <p class="stats global-stats" id="globalStats" hidden>
+        全站：<b id="gUsers">0</b> 位奶家人抽过签 · 共 <b id="gDraws">0</b> 签 · SSR 出货 <b id="gSSR">0</b>
+      </p>
+
+      <details class="odds">
+        <summary>概率公示（依据《奶蛙神社抽卡法》第 4 条）</summary>
+        <ul id="oddsList"></ul>
+        <p class="odds-note">* 敲奶蛙积功德不影响概率。但万一呢。</p>
+      </details>
+    </main>
+
+    <footer class="foot">
+      <p>本网站解释权归奶蛙在天之灵所有 · 奶蛙享年四日</p>
+      <p>本签文不构成任何选课建议 · 抽到大凶请勿投诉 Registrar</p>
+    </footer>
+
+    <!-- 出签结果 -->
+    <div class="result" id="result" hidden>
+      <div class="rays" aria-hidden="true"></div>
+      <div class="result-card" id="resultCard" role="dialog" aria-modal="true" aria-labelledby="rName" tabindex="-1">
+        <button class="close" id="resultClose" type="button" aria-label="关闭">✕</button>
+        <div class="r-head">
+          <span class="r-tier" id="rTier"></span>
+          <span class="r-mood" id="rMood"></span>
+        </div>
+        <h2 class="r-name" id="rName"></h2>
+        <figure class="r-figure">
+          <img id="rImg" alt="" />
+        </figure>
+        <p class="r-text" id="rText"></p>
+        <ul class="r-meta">
+          <li><span class="chip yi">宜</span><span id="rYi"></span></li>
+          <li><span class="chip ji">忌</span><span id="rJi"></span></li>
+          <li><span class="chip place">📍</span><span id="rPlace"></span></li>
+          <li class="absurd">
+            <span class="chip abs">抽象</span>
+            <span class="bar"><i id="rAbsBar"></i></span>
+            <b id="rAbs"></b>
+          </li>
+        </ul>
+        <p class="r-drop" id="rDrop" hidden></p>
+        <div class="r-actions">
+          <button class="btn btn-export" id="btnExport" type="button">🖼️ 导出签图</button>
+          <button class="btn btn-share" id="btnShare" type="button">📤 一键分享</button>
+        </div>
+        <div class="r-platforms">
+          <span>分享到</span>
+          <a id="shareX" target="_blank" rel="noopener noreferrer">X</a>
+          <a id="shareWeibo" target="_blank" rel="noopener noreferrer">微博</a>
+          <a id="shareFb" target="_blank" rel="noopener noreferrer">Facebook</a>
+        </div>
+        <button class="btn btn-again" id="btnAgain" type="button">🔁 不信邪，再抽一次</button>
+      </div>
+    </div>
+
+    <!-- 导出图预览（微信里只能长按保存） -->
+    <div class="preview" id="preview" hidden>
+      <div class="preview-inner" role="dialog" aria-modal="true" aria-label="签图预览" tabindex="-1">
+        <p class="preview-hint" id="previewHint"></p>
+        <img id="previewImg" alt="你的奶蛙签图" />
+        <div class="preview-actions">
+          <button class="btn btn-export" id="btnDownload" type="button">⬇️ 下载</button>
+          <button class="btn" id="previewClose" type="button">好了</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="fx" id="fx" aria-hidden="true"></div>
+    <div class="ji-stamp" id="jiStamp" aria-hidden="true">寄</div>
+    <div class="ssr-banner" id="ssrBanner" aria-hidden="true">SSR!!!</div>
+    <img class="dvd" id="dvd" alt="" aria-hidden="true" />
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
