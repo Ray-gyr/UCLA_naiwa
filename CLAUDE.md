@@ -20,6 +20,8 @@
 
 ## 素材规则
 
+- **授权**：代码 MIT（[LICENSE](LICENSE)）；图片 / 音效及其衍生文件**不在 MIT 范围**，见 [NOTICE.md](NOTICE.md)。新增素材也按这个规则，别在 LICENSE 里改成整个仓库都 MIT。
+
 - `assets/` 是用户给的**原始素材，不要修改、不要删**。
 - 签文唯一来源：[assets/txt/ucla_naiwa_fortunes.csv](assets/txt/ucla_naiwa_fortunes.csv)（UTF-8 带 BOM，两列：`签文标题,奶蛙神谕`）。代码用 Vite 的 `?raw` 直接导入，用户改 CSV 就能改签文，不要把签文硬编码进 JS。
   - 标题格式 `【等级 · 名字】`，解析出 tier（上上签/大吉/中吉/小吉/大凶/SSR）和 name。
