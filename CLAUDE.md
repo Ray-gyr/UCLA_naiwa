@@ -116,4 +116,5 @@ npm run preview    # 预览构建结果
 - **字体**：ZCOOL KuaiLe（@fontsource，按 unicode-range 分片，只下载用到的字）。字体 CSS 有 140KB，在 main.js 里动态 `import()` 异步加载，不要改回同步 import。这个字体的数字 `0` 像缺字方块，页面上的统计数字用系统字体。
 - **分享时序**：签图在出签时就开始预渲染（`current.blobPromise`），点分享时尽量不再 await 长任务，否则 Safari 会因为丢失用户手势拒绝 `navigator.share`。
 - **给用户审核用局域网模式**：跑 `npm run dev:lan`，把电脑的局域网 IP 地址（http://<IP>:5179）给用户在手机上看。注意局域网 http 不是安全上下文：系统分享面板、剪贴板 API 不可用，分享会退回「复制链接」，这些要部署到 Vercel（https）后真机测。
+- **短文字别换行剩一个字**（用户在意）：浮层不要用 `left:50%` + `translateX(-50%)` 居中（宽度上限会变成半屏）；用 `left/right` + `margin:auto` + `width:fit-content`。气泡、toast 都加了 `text-wrap: balance`。新增文案后在 375 / 390 宽度下确认是一行。
 - **测试**：无头 Chrome 里 `navigator.share` 会一直挂起，测不了系统分享面板，要在真机上测。剪贴板回退和微信分支可以在无头浏览器里删掉 `navigator.share` / 改 UA 测。

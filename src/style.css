@@ -339,7 +339,8 @@ button {
   bottom: calc(100% + 10px);
   left: 50%;
   width: max-content;
-  max-width: 170px;
+  max-width: min(230px, 62vw); /* 13 个字的吐槽一行放得下 */
+  text-wrap: balance; /* 真要换行时两行均匀，不会只剩一个字 */
   transform: translateX(-60%);
   background: #fff;
   border: 3px solid var(--ink);
@@ -1211,13 +1212,18 @@ body.unflip {
   user-select: none;
 }
 
+/* 用 left/right + margin auto 居中，不用 left:50%（那样宽度上限只有半屏，字会提前换行） */
 .toast {
   position: fixed;
-  left: 50%;
+  left: 16px;
+  right: 16px;
   bottom: calc(24px + env(safe-area-inset-bottom));
   z-index: 90;
-  max-width: calc(100% - 32px);
-  transform: translate(-50%, calc(100% + 80px));
+  width: fit-content;
+  max-width: 440px;
+  margin: 0 auto;
+  text-wrap: balance; /* 真要换行时两行长度均匀，不会剩一个字 */
+  transform: translateY(calc(100% + 80px));
   visibility: hidden;
   background: var(--ink);
   color: var(--yellow);
@@ -1233,7 +1239,7 @@ body.unflip {
 }
 
 .toast.show {
-  transform: translate(-50%, 0);
+  transform: translateY(0);
   visibility: visible;
   transition: transform 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
 }
