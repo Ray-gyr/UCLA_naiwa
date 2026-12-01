@@ -359,6 +359,46 @@ button {
   border-top-color: var(--ink);
 }
 
+/* 「点我攒功德」那句：气泡变粉 + 抖一下，奶蛙点个头 */
+.oracle.hint .bubble {
+  background: var(--pink);
+  color: #fff;
+  animation: bubble-wiggle 0.6s ease-in-out;
+}
+
+.oracle.hint img {
+  animation: nod 0.6s ease-in-out;
+}
+
+@keyframes bubble-wiggle {
+  0%,
+  100% {
+    transform: translateX(-60%) rotate(0);
+  }
+  25% {
+    transform: translateX(-60%) rotate(-5deg) scale(1.08);
+  }
+  50% {
+    transform: translateX(-60%) rotate(4deg) scale(1.08);
+  }
+  75% {
+    transform: translateX(-60%) rotate(-2deg);
+  }
+}
+
+@keyframes nod {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  30% {
+    transform: rotate(-6deg) translateY(4px);
+  }
+  60% {
+    transform: rotate(4deg);
+  }
+}
+
 .loading {
   min-height: 1.5em;
   margin: 6px 0 6px;

@@ -453,6 +453,24 @@ const BUBBLES = [
 ];
 let bubbleIdx = 0;
 
+// 气泡待机时两句循环，第二句提示可以点（不然没人知道能敲）
+const IDLE_BUBBLES = ['奶蛙正在思考你的命运', '👆 点我攒功德'];
+let idleIdx = 0;
+let bubbleHoldUntil = 0;
+function setBubble(text, holdMs = 3500) {
+  $('bubble').textContent = text;
+  $('oracle').classList.remove('hint');
+  bubbleHoldUntil = Date.now() + holdMs;
+}
+setInterval(() => {
+  if (Date.now() < bubbleHoldUntil) return;
+  idleIdx = (idleIdx + 1) % IDLE_BUBBLES.length;
+  $('bubble').textContent = IDLE_BUBBLES[idleIdx];
+  const oracle = $('oracle');
+  if (idleIdx === 1) retrigger(oracle, 'hint');
+  else oracle.classList.remove('hint');
+}, 2200);
+
 // 加功德，并检查有没有跨过里程碑（每 100 一轮；分享一次 +10 也可能跨过）
 function addMerit(n) {
   const before = stats.merit;
@@ -461,7 +479,7 @@ function addMerit(n) {
     (m) => Math.floor((before - m.at) / 100) < Math.floor((stats.merit - m.at) / 100),
   ).pop();
   if (hit) {
-    $('bubble').textContent = hit.msg;
+    setBubble(hit.msg, 5000);
     if (hit.guarantee) {
       stats.guarantee = true;
       toast(`🌈 ${hit.msg} 🌈`, 4000);
@@ -485,7 +503,9 @@ $('oracle').addEventListener('click', (e) => {
   if (!hit) {
     if (Math.random() < 0.08) playSfx('andy', { rate: 0.75 + Math.random() * 0.7, volume: 0.8 });
     else playWoodFish();
-    if (stats.merit % 3 === 0) $('bubble').textContent = BUBBLES[++bubbleIdx % BUBBLES.length];
+    // 敲的时候气泡换成吐槽，停手几秒后回到待机循环
+    if (stats.merit % 3 === 0) setBubble(BUBBLES[++bubbleIdx % BUBBLES.length]);
+    else bubbleHoldUntil = Date.now() + 3500;
   }
 });
 
