@@ -18,3 +18,5 @@
 `npm run dev:survival` 启动游戏和排行榜 API。`npm run build:survival:3d` 生成 `previews/survival-3d.html`，可直接打开，离线只记录本机排行榜。Upstash 使用服务端 `.env`，只提交无密钥的 `.env.example`；记录姓名、所选角色与存活时间，按时间降序排行。
 
 场景重构为封闭后室、木制浮板；支持抛物线瞄准和滚轮调高低，水中静止每 5 秒溅水。已撤销手部显示与右键拖动视角。
+
+美术以 https://www.bilibili.com/video/BV1GA1QzwELm/ 为准，已检查 00:24、00:46、01:13、01:35 的场景画面：米白小方砖、蓝绿/浅蓝水面、白色高柱、明亮漫射薄雾、泳池彩旗。替换泛黄墙纸、木浮板、低吊顶与暗水面；玩法不变。

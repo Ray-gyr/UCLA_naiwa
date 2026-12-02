@@ -35,9 +35,11 @@ export class Renderer3D{
     this.camera=new THREE.PerspectiveCamera(48,1,.05,60);
     this.camera.fov=78;this.camera.rotation.order='YXZ';this.camera.updateProjectionMatrix();this.scene.add(this.camera);
     this.yaw=0;this.pitch=-.10;this.held=null;this.heldKind=null;this.hunter=null;
-    this.room=buildRoom(this.scene);this.renderer.toneMappingExposure=1.15;
-    this.boardGeometry=new THREE.BoxGeometry(1,.12,1);this.boardEdges=new THREE.EdgesGeometry(this.boardGeometry);
-    this.edgeMaterial=new THREE.LineBasicMaterial({color:'#332a1b',transparent:true,opacity:.5});
+    this.room=buildRoom(this.scene);this.renderer.toneMappingExposure=1.05;
+    this.boardGeometry=new THREE.BoxGeometry(1,.12,1);
+    const boardUV=this.boardGeometry.attributes.uv;for(const face of [0,1,4,5])for(let v=face*4;v<face*4+4;v++)boardUV.setY(v,boardUV.getY(v)*.12);
+    this.boardEdges=new THREE.EdgesGeometry(this.boardGeometry);
+    this.edgeMaterial=new THREE.LineBasicMaterial({color:'#a0aaa3',transparent:true,opacity:.3});
     this.boardMaterial=this.room.boardMaterial;
     this.arcOffset=.22;
     this.arc=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineDashedMaterial({color:'#e6e2a7',dashSize:.07,gapSize:.045,transparent:true,opacity:.85}));this.arc.frustumCulled=false;this.scene.add(this.arc);
@@ -102,7 +104,7 @@ export class Renderer3D{
       for(let t=0;t<=shot.duration+1/60;t+=1/60){const pos=projectilePosition(shot,t),floor=g.boardAt(pos)?7.5:0;hit=pos;points.push(new THREE.Vector3(pos.x/100,Math.max(pos.height,floor)/100,pos.y/100));if(pos.falling&&pos.height<=floor+.001)break;}
       this.arc.geometry.dispose();this.arc.geometry=new THREE.BufferGeometry().setFromPoints(points);this.arc.computeLineDistances();this.landing.position.set(hit.x/100,(g.boardAt(hit)? .075:0)+.008,hit.y/100);
     }
-    this.room.fixtures[3].material.emissiveIntensity=2.2+(Math.sin(time*19)>.985?-.9:0);
+    this.room.update(time);
 
     this.renderer.render(this.scene,this.camera);
   }
