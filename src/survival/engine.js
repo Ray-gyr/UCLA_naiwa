@@ -7,7 +7,7 @@ export class SurvivalGame {
     this.random=random;this.time=0;this.events=[];this.alive=true;this.reason='';this.character=character;this.originalCharacter=character;
     this.player={x:R.width/2,y:R.height/2,r:15};this.enemy={x:160,y:170,stunUntil:0,target:null,angle:0};
     this.boards=[];this.sites=[];this.items=[];this.projectiles=[];this.traps=[];this.noises=[];this.eggs=1;this.poops=0;
-    this.cooldown=0;this.quietUntil=0;this.pinkUsed=false;this.pinkUntil=0;this.invulnerableUntil=3;this.roll=null;this.jumpPhase=0;this.airborne=false;
+    this.cooldown=0;this.quietUntil=0;this.pinkUsed=false;this.pinkUntil=0;this.invulnerableUntil=3;this.roll=null;this.jumpHeight=0;this.jumpVelocity=0;this.airborne=false;this.jumpHeld=false;this.nextIdleSplash=5;
     this.pinkHunter=null;this.nextPinkCheck=R.pinkCheckInterval;this.lookDirection={x:0,y:-1};
     this.wasWater=false;this.nextRegen=30;this.nextItem=2;this.nextEgg=15;this.nextStep=0;this.boardId=null;this.boardSince=0;this.lastDirection={x:1,y:0};this.id=0;
     for(let y=76;y<R.height;y+=R.spacing) for(let x=120;x<R.width;x+=R.spacing)this.sites.push({x,y});
@@ -39,6 +39,10 @@ export class SurvivalGame {
     if(!this.alive||(kind==='egg'?this.eggs:this.poops)<=0)return false;
     if(kind==='egg')this.eggs--;else this.poops--;
     this.projectiles.push(launchProjectile(this.player,aim,kind,this.time));this.emit('throw');return true;
+  }
+  jump(){
+    if(!this.alive||this.airborne||this.roll)return false;
+    this.jumpVelocity=R.jumpSpeed*(this.character==='cat'?R.catJumpMultiplier:1);this.airborne=true;return true;
   }
   skill(aim){
     if(!this.alive||this.time<this.cooldown)return false;
@@ -79,16 +83,20 @@ export class SurvivalGame {
     const p=this.player;let mx=input.x||0,my=input.y||0;const len=Math.hypot(mx,my);if(len>1){mx/=len;my/=len;}
     const moving=Math.hypot(mx,my)>.05;this.moving=moving||!!this.roll;if(moving)this.lastDirection={x:mx,y:my};
     if(input.look)this.lookDirection={...input.look};
-    this.airborne=false;
+    if(input.jump&&!this.jumpHeld)this.jump();this.jumpHeld=!!input.jump;
     if(this.roll){const u=clamp((this.time-this.roll.start)/this.roll.duration,0,1);p.x=this.roll.from.x+(this.roll.to.x-this.roll.from.x)*u;p.y=this.roll.from.y+(this.roll.to.y-this.roll.from.y)*u;if(u>=1)this.roll=null;}
     else {const speed=R.playerSpeed*(this.character==='mouse'?R.mouseSpeedMultiplier:1);p.x=clamp(p.x+mx*speed*dt,18,R.width-18);p.y=clamp(p.y+my*speed*dt,18,R.height-18);}
-    if(this.character==='cat'){this.jumpPhase=(this.jumpPhase+dt)% .7;this.airborne=this.jumpPhase<.48;}else this.jumpPhase=0;
+    if(this.airborne){this.jumpHeight+=this.jumpVelocity*dt-R.gravity*dt*dt/2;this.jumpVelocity-=R.gravity*dt;if(this.jumpHeight<=0){this.jumpHeight=0;this.jumpVelocity=0;this.airborne=false;}}
     const board=this.airborne?null:this.boardAt(p);
     if(board){if(this.boardId!==board.id){this.boardId=board.id;this.boardSince=this.time;}if(board.steppedAt===null)board.steppedAt=this.time;
     }else if(!this.airborne){this.boardId=null;this.boardSince=this.time;}
     for(const b of this.boards)if(b.active&&b.steppedAt!==null&&this.time-b.steppedAt>=R.collapse)b.active=false;
     const onWater=!this.airborne&&!this.roll&&!this.boardAt(p);
-    if(onWater&&(!this.wasWater||(moving&&this.time>=this.nextStep))){this.nextStep=this.time+(this.character==='cat'?.7:.38);if(this.time>=this.quietUntil){let pos={x:p.x,y:p.y};if(this.character==='cat'){pos.x+=(this.random()-.5)*100;pos.y+=(this.random()-.5)*100;}this.noise(pos);}}
+    if(!onWater||moving)this.nextIdleSplash=this.time+R.idleSplash;
+    if(onWater&&(!this.wasWater||(moving&&this.time>=this.nextStep)||(!moving&&this.time>=this.nextIdleSplash))){
+      this.nextStep=this.time+.38;this.nextIdleSplash=this.time+R.idleSplash;
+      if(this.time>=this.quietUntil)this.noise({x:p.x,y:p.y});
+    }
     this.wasWater=onWater;
     this.projectiles=this.projectiles.filter(shot=>{const pos=projectilePosition(shot,this.time),floor=this.boardAt(pos)?7.5:0;
       if(!pos.falling||pos.height>floor+.001)return true;

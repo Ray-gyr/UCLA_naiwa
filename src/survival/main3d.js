@@ -5,7 +5,7 @@ import {GameAudio} from './audio.js';
 
 const $=s=>document.querySelector(s),audio=new GameAudio();
 let selected='frog',game=null,paused=false,session=null,run=0,noticeUntil=0,submitting=false;
-const canvas=$('#game'),keys=new Set();let renderer3d=null,touch={x:0,y:0},equipped='egg',lookTouch=null,dragLook=null,wasLocked=false,pointerFallback=false;
+const canvas=$('#game'),keys=new Set();let renderer3d=null,touch={x:0,y:0},equipped='egg',lookTouch=null,wasLocked=false;
 const timeText=t=>`${String(Math.floor(t/60)).padStart(2,'0')}:${(t%60).toFixed(1).padStart(4,'0')}`;
 function message(text){$('#notice').textContent=text;noticeUntil=performance.now()+3000;$('#notice').style.opacity=1;}
 function safeName(){return ($('#name').value.trim()||'路过的奶蛙').slice(0,24);}
@@ -31,10 +31,8 @@ async function start(){
   renderer3d.start(game);document.body.classList.add('playing');document.body.classList.remove('has-result');$('#lobby').hidden=true;$('#result').hidden=true;$('#arena').hidden=false;$('#pause-overlay').hidden=true;$('#pause').textContent='暂停';resize();canvas.focus();audio.play('start');message('3 秒准备时间 · 别让他听见你踩水');$('#start').disabled=false;$('#start').innerHTML='进入水域 <span>↗</span>';submitting=false;
 }
 function requestLook(){
-  if(!game?.alive||paused||pointerFallback)return;
-  const fallback=()=>{pointerFallback=true;message('按住右键拖动视角，左键投掷');};
-  if(!canvas.requestPointerLock){fallback();return;}
-  try{const result=canvas.requestPointerLock();result?.catch(fallback);}catch{fallback();}
+  if(!game?.alive||paused)return;
+  try{canvas.requestPointerLock?.()?.catch(()=>{});}catch{}
 }
 function togglePause(value=!paused){
   if(!game?.alive)return;paused=value;keys.clear();touch={x:0,y:0};$('#pause-overlay').hidden=!paused;$('#pause').textContent=paused?'继续':'暂停';
@@ -60,44 +58,42 @@ function updateHUD(){
  $('#skill-touch').hidden=!active;$('#skill-touch').disabled=left>0||(g.character==='pink'&&g.pinkUsed);
  $('#throw-touch').disabled=(equipped==='egg'?g.eggs:g.poops)<=0;
  $('#look-hint').hidden=paused||!g.alive||document.pointerLockElement===canvas||matchMedia('(pointer:coarse)').matches;
- $('#look-hint').textContent=pointerFallback?'右键拖动视角 · 左键投掷':'点击画面控制视角 · 左键投掷';
 }
 let last=performance.now(),acc=0;
 function frame(now){
  const elapsed=Math.min((now-last)/1000,.1);last=now;
  if(game){if(game.alive&&!paused){acc+=elapsed;while(acc>=1/60){
    const strafe=Number(keys.has('d'))-Number(keys.has('a'))+touch.x,forward=Number(keys.has('w'))-Number(keys.has('s'))-touch.y;
-   game.update(1/60,{...renderer3d.movement(strafe,forward),look:renderer3d.facing()});events();acc-=1/60;if(!game.alive){acc=0;break;}
- }}else acc=0;renderer3d.draw(game);updateHUD();}
+   game.update(1/60,{...renderer3d.movement(strafe,forward),look:renderer3d.facing(),jump:keys.has(' ')});events();acc-=1/60;if(!game.alive){acc=0;break;}
+ }}else acc=0;updateHUD();renderer3d.draw(game);}
  if(now>noticeUntil)$('#notice').style.opacity=0;requestAnimationFrame(frame);
 }requestAnimationFrame(frame);
 function action(kind){if(!game?.alive||paused)return;if(kind==='skill')game.skill(renderer3d.skillAim(game.player));else game.throw(equipped,renderer3d.throwAim());events();}
 window.addEventListener('keydown',e=>{
  if(['INPUT','TEXTAREA'].includes(e.target.tagName)||!game?.alive)return;const key=e.key.toLowerCase();
- if(['w','a','s','d','e','escape'].includes(key))e.preventDefault();
+ if(['w','a','s','d','e',' ','escape'].includes(key))e.preventDefault();
  if(key==='escape'&&!e.repeat){togglePause(true);return;}if(paused)return;keys.add(key);if(key==='e'&&!e.repeat)action('skill');
 });
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 window.addEventListener('blur',()=>{if(game?.alive&&!paused)togglePause(true);});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&game?.alive)togglePause(true);});
-document.addEventListener('pointerlockchange',()=>{const locked=document.pointerLockElement===canvas;if(locked)pointerFallback=false;if(wasLocked&&!locked&&game?.alive&&!paused)togglePause(true);wasLocked=locked;});
-document.addEventListener('pointerlockerror',()=>{pointerFallback=true;});
+document.addEventListener('pointerlockchange',()=>{const locked=document.pointerLockElement===canvas;if(wasLocked&&!locked&&game?.alive&&!paused)togglePause(true);wasLocked=locked;});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&game?.alive&&!paused)renderer3d.look(e.movementX,e.movementY);});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
-canvas.addEventListener('wheel',e=>{if(!game?.alive||paused)return;e.preventDefault();cycleItem();},{passive:false});
+canvas.addEventListener('wheel',e=>{if(!game?.alive||paused)return;e.preventDefault();renderer3d.adjustArc(e.deltaY);},{passive:false});
 canvas.addEventListener('pointerdown',e=>{
  if(!game?.alive||paused)return;
  if(e.pointerType==='touch'){lookTouch={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY};canvas.setPointerCapture(e.pointerId);return;}
- if(e.button===2){if(document.pointerLockElement===canvas)cycleItem();else{dragLook={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);}return;}
- if(e.button===0){if(document.pointerLockElement===canvas||pointerFallback)action('throw');else requestLook();}
+ if(e.button===2){if(document.pointerLockElement===canvas)cycleItem();return;}
+ if(e.button===0){if(document.pointerLockElement===canvas)action('throw');else requestLook();}
 });
 canvas.addEventListener('pointermove',e=>{
  if(!game?.alive||paused)return;
- const tracking=e.pointerType==='touch'&&lookTouch?.id===e.pointerId?lookTouch:dragLook;
+ const tracking=e.pointerType==='touch'&&lookTouch?.id===e.pointerId?lookTouch:null;
  if(tracking){renderer3d.look(e.clientX-tracking.x,e.clientY-tracking.y);tracking.x=e.clientX;tracking.y=e.clientY;}
 });
-canvas.addEventListener('pointerup',e=>{if(lookTouch?.id===e.pointerId){if(Math.hypot(e.clientX-lookTouch.startX,e.clientY-lookTouch.startY)<8)action('throw');lookTouch=null;}dragLook=null;});
-canvas.addEventListener('pointercancel',()=>{lookTouch=null;dragLook=null;});
+canvas.addEventListener('pointerup',e=>{if(lookTouch?.id===e.pointerId){if(Math.hypot(e.clientX-lookTouch.startX,e.clientY-lookTouch.startY)<8)action('throw');lookTouch=null;}});
+canvas.addEventListener('pointercancel',()=>{lookTouch=null;});
 const stick=$('#stick');let stickPointer=null;
 function moveStick(e){if(e.pointerId!==stickPointer)return;const r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,l=Math.max(30,Math.hypot(dx,dy));touch={x:dx/l,y:dy/l};stick.firstElementChild.style.transform=`translate(${touch.x*27}px,${touch.y*27}px)`;}
 stick.addEventListener('pointerdown',e=>{stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);moveStick(e);});stick.addEventListener('pointermove',moveStick);
@@ -106,6 +102,7 @@ $('#start').onclick=start;$('#again').onclick=start;
 $('#choose').onclick=()=>{$('#result').hidden=true;$('#arena').hidden=true;$('#lobby').hidden=false;game=null;document.body.classList.remove('playing','has-result');if(document.pointerLockElement===canvas)document.exitPointerLock();audio.stop();};
 $('#pause').onclick=()=>togglePause();$('#resume').onclick=()=>{togglePause(false);requestLook();};
 $('#quit').onclick=()=>{game.alive=false;game.reason='主动结束本局。';finish();};
+$('#jump-touch').onclick=()=>{if(game?.alive&&!paused)game.jump();};
 $('#throw-touch').onclick=()=>action('throw');$('#skill-touch').onclick=()=>action('skill');$('#inventory').onclick=cycleItem;
 $('#refresh').onclick=loadBoard;$('#sound').onclick=()=>{audio.muted=!audio.muted;$('#sound').textContent=`声音 ${audio.muted?'关':'开'}`;if(audio.muted)audio.stop();};
 loadBoard();
