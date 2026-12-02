@@ -37,7 +37,7 @@ export class Hands{
   throw(now){this.throwAt=now;if(this.item){this.socket.remove(this.item);this.item=null;}this.kind=null;}
   die(now){this.dead=now;}
   reset(){this.dead=null;this.throwAt=-9;this.swapAt=-9;this.want=null;if(this.item)this.socket.remove(this.item);this.item=null;this.kind=null;}
-  update(now,dt,moving,airborne){
+  update(now,dt,moving,airborne,view={}){
     if(this.want!==this.kind&&now-this.throwAt>=.32){
       if(this.kind&&this.want){if(now-this.swapAt>.24)this.swapAt=now;else if(now-this.swapAt>=.11)this.apply(this.want);}
       else this.apply(this.want);
@@ -47,6 +47,8 @@ export class Hands{
     const r=this.right.position.copy(this.base.right),l=this.left.position.copy(this.base.left);
     r.x+=bx;r.y+=by;l.x+=bx;l.y+=by;
     this.right.rotation.set(.2,-.12,0);this.left.rotation.set(.1,.25,-1.25);
+    // Hands trail behind fast turns and look-ups, which sells the speed of the camera.
+    const lag=(x,m)=>Math.max(-m,Math.min(m,x));this.root.position.set(lag(-(view.turn||0)*.005,.04),lag(-(view.tilt||0)*.005,.03)-(view.speed||0)*.012,0);this.root.rotation.z=lag((view.turn||0)*.01,.06);
     // Throw: right hand snaps forward and up, left hand lets go, then both come back.
     const t=now-this.throwAt;
     if(t<.55){const out=ease(t/.12)*(1-ease((t-.18)/.37));r.z-=.12*out;r.y+=.07*out;this.right.rotation.x-=1.1*out;l.x-=.05*out;l.y-=.04*out;}

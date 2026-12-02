@@ -39,13 +39,15 @@ async function start(){
   try{renderer3d??=new Renderer3D(canvas);await renderer3d.prepare(selected);}catch(error){console.error(error);message('三维模型加载失败，请刷新重试');submitting=false;$('#start').disabled=false;$('#start').innerHTML='下水 <span>↗</span>';return;}
   let remote=null;try{remote=await request({action:'start',name:safeName(),character:selected});}catch{}
   if(current!==run)return;
-  session=remote?.enabled?remote:null;game=new SurvivalGame(selected);game.drain();paused=false;dying=false;document.body.classList.remove('dying');keys.clear();touch={x:0,y:0};equipped='egg';
+  session=remote?.enabled?remote:null;game=new SurvivalGame(selected);game.drain();before=null;paused=false;dying=false;document.body.classList.remove('dying');keys.clear();touch={x:0,y:0};equipped='egg';
   renderer3d.start(game);document.body.classList.add('playing');document.body.classList.remove('has-result');$('#scare').className='';$('#lobby').hidden=true;$('#result').hidden=true;$('#arena').hidden=false;$('#pause-overlay').hidden=true;$('#pause').textContent='暂停';resize();canvas.focus();
   audio.play('start');audio.startAmbient();message('3 秒后他会醒。别踩水，他听得见。');$('#start').disabled=false;$('#start').innerHTML='下水 <span>↗</span>';submitting=false;
 }
 function requestLook(){
   if(!game?.alive||paused)return;
-  try{canvas.requestPointerLock?.()?.catch(()=>{});}catch{}
+  // Ask for raw (unaccelerated) mouse movement; fall back to a normal lock if unsupported.
+  const lock=options=>{try{return canvas.requestPointerLock?.(options);}catch{return null;}};
+  const pending=lock({unadjustedMovement:true});if(pending?.catch)pending.catch(()=>{lock()?.catch?.(()=>{});});
 }
 function togglePause(value=!paused){
   if(!game?.alive)return;paused=value;keys.clear();touch={x:0,y:0};$('#pause-overlay').hidden=!paused;$('#pause').textContent=paused?'继续':'暂停';
@@ -67,25 +69,29 @@ function caught(e){
   $('#scare').className='on';setTimeout(()=>{if(current===run&&dying)finish();},SCARE_MS);
 }
 function events(){for(const e of game.drain()){if(e.type==='message')message(e.text);if(e.type==='egg')audio.landEgg(e,game.player);if(e.type==='plop')audio.plop(e,game.player);if(e.type==='water')audio.water(e,game.player);if(e.type==='laugh')audio.play('laugh',e,game.player);if(e.type==='pickup')message(e.kind==='egg'?'捡到奶蛋 +1 · 还是温的':'捡到奶屎 +1 · 别问');if(e.type==='caught')caught(e);}}
+const hudCache=new Map(),coarse=matchMedia('(pointer:coarse)');
+function put(el,key,value){const id=el+'|'+key;if(hudCache.get(id)===value)return;hudCache.set(id,value);const node=typeof el==='string'?$(el):el;if(key==='text')node.textContent=value;else node[key]=value;}
 function updateHUD(){
- const g=game;$('#timer').textContent=timeText(g.time);
+ const g=game;put('#timer','text',timeText(g.time));
  if(owned(equipped)===0){const other=ITEM_ORDER.find(k=>owned(k)>0);if(other)equipped=other;}
- for(const kind of ITEM_ORDER){const {slot,count}=slots[kind],n=owned(kind);count.textContent=n;slot.classList.toggle('active',kind===equipped);slot.classList.toggle('empty',n===0);}
+ for(const kind of ITEM_ORDER){const {slot,count}=slots[kind],n=owned(kind);put(count,'text',String(n));put(slot,'className',`slot${kind===equipped?' active':''}${n===0?' empty':''}`);}
  renderer3d.hold(g.alive&&owned(equipped)>0?equipped:null);
  const left=Math.max(0,g.cooldown-g.time),c=CHARACTERS.find(c=>c.id===g.character),active=['small','bean','pink'].includes(g.character);
- $('#skill-hint').hidden=!active;$('#skill-state').textContent=g.character==='pink'?(g.pinkUsed?'装死 · 用掉了':'装死 · 仅一次'):`${c.tag} · ${left>0?left.toFixed(1)+'s':'就绪'}`;
- $('#passive-state').textContent=active?'':c.tag;
- $('#skill-touch').hidden=!active;$('#skill-touch').disabled=left>0||(g.character==='pink'&&g.pinkUsed);
- $('#throw-touch').disabled=owned(equipped)<=0;
- $('#look-hint').hidden=paused||!g.alive||document.pointerLockElement===canvas||matchMedia('(pointer:coarse)').matches;
+ put('#skill-hint','hidden',!active);put('#skill-state','text',g.character==='pink'?(g.pinkUsed?'装死 · 用掉了':'装死 · 仅一次'):`${c.tag} · ${left>0?left.toFixed(1)+'s':'就绪'}`);
+ put('#passive-state','text',active?'':c.tag);
+ put('#skill-touch','hidden',!active);put('#skill-touch','disabled',left>0||(g.character==='pink'&&g.pinkUsed));
+ put('#throw-touch','disabled',owned(equipped)<=0);
+ put('#look-hint','hidden',paused||!g.alive||document.pointerLockElement===canvas||coarse.matches);
 }
-let last=performance.now(),acc=0;
+let last=performance.now(),acc=0,before=null;
 function frame(now){
  const elapsed=Math.min((now-last)/1000,.1);last=now;
  if(game){if(game.alive&&!paused){acc+=elapsed;while(acc>=1/60){
    const strafe=Number(keys.has('d'))-Number(keys.has('a'))+touch.x,forward=Number(keys.has('w'))-Number(keys.has('s'))-touch.y;
-   game.update(1/60,{...renderer3d.movement(strafe,forward),look:renderer3d.facing(),jump:keys.has(' ')});events();acc-=1/60;if(!game.alive){acc=0;break;}
- }}else acc=0;updateHUD();renderer3d.draw(game);if(renderer3d.buzz)audio.flicker();}
+   before={x:game.player.x,y:game.player.y,h:game.jumpHeight};game.update(1/60,{...renderer3d.movement(strafe,forward),look:renderer3d.facing(),jump:keys.has(' ')});events();acc-=1/60;if(!game.alive){acc=0;break;}
+ }}else acc=0;updateHUD();
+ const t=game.alive&&!paused&&before?acc*60:1,p=game.player,at=before?{x:before.x+(p.x-before.x)*t,y:before.y+(p.y-before.y)*t,h:before.h+(game.jumpHeight-before.h)*t}:null;
+ renderer3d.draw(game,at);if(renderer3d.buzz)audio.flicker();}
  if(now>noticeUntil)$('#notice').style.opacity=0;requestAnimationFrame(frame);
 }requestAnimationFrame(frame);
 function action(kind){
