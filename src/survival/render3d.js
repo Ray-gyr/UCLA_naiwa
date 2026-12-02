@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MODELS} from './models.js';
-import {buildRoom} from './room.js';
+import {buildRoom,FOAM_SCALE} from './room.js';
+import {Hands} from './hands.js';
+import {CHARACTERS} from './config.js';
 import {RULES as R} from './config.js';
 import {cameraMovement,projectilePosition,launchProjectile} from './motion.js';
 
@@ -27,23 +29,28 @@ export function modelInstance(gltf,height){
 export class Renderer3D{
   constructor(canvas){
     this.canvas=canvas;this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));this.renderer.shadowMap.enabled=true;
-    this.renderer.shadowMap.type=THREE.PCFShadowMap;this.renderer.outputColorSpace=THREE.SRGBColorSpace;
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.shadowMap.enabled=false;
+    this.renderer.outputColorSpace=THREE.SRGBColorSpace;
     this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.25;
-    this.scene=new THREE.Scene();this.scene.background=new THREE.Color('#9abac2');
-    this.scene.fog=new THREE.Fog('#9abac2',12,30);
-    this.camera=new THREE.PerspectiveCamera(48,1,.05,60);
+    this.scene=new THREE.Scene();
+    this.camera=new THREE.PerspectiveCamera(48,1,.05,80);
     this.camera.fov=78;this.camera.rotation.order='YXZ';this.camera.updateProjectionMatrix();this.scene.add(this.camera);
-    this.yaw=0;this.pitch=-.10;this.held=null;this.heldKind=null;this.hunter=null;
-    this.room=buildRoom(this.scene);this.renderer.toneMappingExposure=1.05;
-    this.boardGeometry=new THREE.BoxGeometry(1,.12,1);
-    const boardUV=this.boardGeometry.attributes.uv;for(const face of [0,1,4,5])for(let v=face*4;v<face*4+4;v++)boardUV.setY(v,boardUV.getY(v)*.12);
+    this.yaw=0;this.pitch=-.10;this.heldKind=null;this.hunter=null;this.death=null;this.clock=performance.now()/1000;
+    this.room=buildRoom(this.scene);this.renderer.toneMappingExposure=1.1;
+    this.hands=new Hands(this.camera);
+    // Warm glow around whatever you are holding (the egg in the reference is softly lit).
+    this.handLight=new THREE.PointLight('#ffd48a',.12,.6,2);this.handLight.position.set(.1,-.08,-.22);this.camera.add(this.handLight);
+    // Cheap contact shadow for sigma, since shadow maps are off.
+    this.blob=new THREE.Mesh(new THREE.CircleGeometry(.45,24),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:.25,depthWrite:false}));this.blob.rotation.x=-Math.PI/2;this.scene.add(this.blob);
+    const size=R.board/100;this.boardGeometry=new THREE.BoxGeometry(size,.12,size);
+    const boardUV=this.boardGeometry.attributes.uv;for(const face of [0,1,4,5])for(let v=face*4;v<face*4+4;v++)boardUV.setY(v,boardUV.getY(v)*.12/size);
+    // Foam ring around each slab at the waterline.
+    this.foamGeometry=new THREE.PlaneGeometry(size*FOAM_SCALE,size*FOAM_SCALE);this.foamGeometry.rotateX(-Math.PI/2);this.foamMaterial=this.room?.foamMaterial;
     this.boardEdges=new THREE.EdgesGeometry(this.boardGeometry);
     this.edgeMaterial=new THREE.LineBasicMaterial({color:'#a0aaa3',transparent:true,opacity:.3});
     this.boardMaterial=this.room.boardMaterial;
-    this.arcOffset=.22;
-    this.arc=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineDashedMaterial({color:'#e6e2a7',dashSize:.07,gapSize:.045,transparent:true,opacity:.85}));this.arc.frustumCulled=false;this.scene.add(this.arc);
-    this.landing=new THREE.Mesh(new THREE.RingGeometry(.09,.12,32),new THREE.MeshBasicMaterial({color:'#e6e2a7',side:THREE.DoubleSide,depthWrite:false}));this.landing.rotation.x=-Math.PI/2;this.scene.add(this.landing);
+    this.arc=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineDashedMaterial({color:'#d8cf8e',dashSize:.07,gapSize:.045,transparent:true,opacity:.55,fog:false}));this.arc.frustumCulled=false;this.scene.add(this.arc);
+    this.landing=new THREE.Mesh(new THREE.RingGeometry(.09,.12,32),new THREE.MeshBasicMaterial({color:'#d8cf8e',side:THREE.DoubleSide,depthWrite:false,transparent:true,opacity:.7,fog:false}));this.landing.rotation.x=-Math.PI/2;this.scene.add(this.landing);
     this.boards=new Map();this.entities=new Map();this.noises=new Map();this.ray=new THREE.Raycaster();
     this.waterPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);this.pointer=new THREE.Vector2();
   }
@@ -53,35 +60,37 @@ export class Renderer3D{
     for(const map of [this.boards,this.entities,this.noises]){for(const object of map.values())this.scene.remove(object);map.clear();}
     if(this.player)this.scene.remove(this.player);if(this.enemy)this.scene.remove(this.enemy);
     if(this.hunter){this.scene.remove(this.hunter);this.hunter=null;}
-    if(this.held){this.camera.remove(this.held);this.held=null;this.heldKind=null;}
+    this.hands.reset();this.heldKind=null;this.death=null;this.camera.fov=78;this.camera.updateProjectionMatrix();
     this.playerId=g.character;this.player=this.make(g.character);this.enemy=this.make('sigma');
-    this.player.visible=false;this.yaw=0;this.pitch=-.10;this.arcOffset=.22;
+    this.player.visible=false;this.yaw=0;this.pitch=-.10;this.hands.setColor(CHARACTERS.find(c=>c.id===g.character).color);
     this.camera.position.set(g.player.x/100,.55,g.player.y/100);this.camera.rotation.set(this.pitch,-this.yaw,0,'YXZ');
   }
   resize(){const rect=this.canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;this.renderer.setSize(rect.width,rect.height,false);this.camera.aspect=rect.width/rect.height;this.camera.updateProjectionMatrix();}
   look(dx,dy){this.yaw+=dx*.0024;this.pitch=Math.max(-1.25,Math.min(1.25,this.pitch-dy*.0024));this.camera.rotation.set(this.pitch,-this.yaw,0,'YXZ');}
   movement(strafe,forward){return cameraMovement(this.yaw,strafe,forward);}
   facing(){return {x:Math.sin(this.yaw),y:-Math.cos(this.yaw)};}
-  skillAim(player){const d=this.facing();return {x:player.x+d.x*300,y:player.y+d.y*300};}
-  adjustArc(delta){this.arcOffset=THREE.MathUtils.clamp(this.arcOffset-Math.sign(delta)*.07,-.45,1.05);}
-  throwAim(){this.camera.updateMatrixWorld(true);const elevation=THREE.MathUtils.clamp(this.pitch+this.arcOffset,-1.2,1.3),d=new THREE.Vector3(Math.sin(this.yaw)*Math.cos(elevation),Math.sin(elevation),-Math.cos(this.yaw)*Math.cos(elevation)),origin=this.camera.localToWorld(new THREE.Vector3(.16,-.15,-.32));return {direction:{x:d.x,y:d.y,z:d.z},origin:{x:origin.x*100,y:origin.z*100,height:origin.y*100}};}
-  hold(kind){if(this.heldKind===kind)return;if(this.held)this.camera.remove(this.held);this.heldKind=kind;this.held=kind?modelInstance(resolved.get(kind),.13):null;if(this.held){this.held.position.set(.18,-.19,-.38);this.held.traverse(n=>{if(n.isMesh){n.castShadow=false;n.receiveShadow=false;}});this.camera.add(this.held);}}
+  skillAim(player){const d=this.facing(),r=R.spacing*1.5;return {x:player.x+d.x*r,y:player.y+d.y*r};}
+  throwAim(){this.camera.updateMatrixWorld(true);const elevation=THREE.MathUtils.clamp(this.pitch+.22,-1.2,1.3),d=new THREE.Vector3(Math.sin(this.yaw)*Math.cos(elevation),Math.sin(elevation),-Math.cos(this.yaw)*Math.cos(elevation)),origin=this.camera.localToWorld(new THREE.Vector3(.16,-.2,-.37));return {direction:{x:d.x,y:d.y,z:d.z},origin:{x:origin.x*100,y:origin.z*100,height:origin.y*100}};}
+  hold(kind){this.heldKind=kind;this.hands.hold(kind,k=>modelInstance(resolved.get(k),k==='egg'?.12:.1));}
+  threw(){this.hands.throw(performance.now()/1000);}
+  kill(captor){this.death={start:performance.now()/1000,captor,from:null};this.hands.die(this.death.start);}
   draw(g){
     const player=g.player,enemy=g.enemy,time=g.time;
     const live=new Set();
     for(const board of g.boards){if(!board.active)continue;live.add(board.id);let mesh=this.boards.get(board.id);
-      if(!mesh){mesh=new THREE.Mesh(this.boardGeometry,this.boardMaterial.clone());mesh.receiveShadow=true;mesh.add(new THREE.LineSegments(this.boardEdges,this.edgeMaterial));this.boards.set(board.id,mesh);this.scene.add(mesh);}
+      if(!mesh){mesh=new THREE.Mesh(this.boardGeometry,this.boardMaterial.clone());mesh.receiveShadow=true;mesh.add(new THREE.LineSegments(this.boardEdges,this.edgeMaterial));const foam=new THREE.Mesh(this.foamGeometry,this.room.foamMaterial);foam.position.y=-.075;foam.renderOrder=1;mesh.add(foam);this.boards.set(board.id,mesh);this.scene.add(mesh);}
       mesh.position.set(board.x/100,.015+Math.sin(time*1.4+board.id)*.008,board.y/100);mesh.rotation.y=-board.angle;
       const age=board.steppedAt===null?0:time-board.steppedAt,warn=age>=R.collapse-R.warning;
-      const flash=warn&&Math.sin(time*16)>0;mesh.material.color.set(flash?'#ffd889':'#ffffff');mesh.material.emissive.set(flash?'#a45c16':'#000000');mesh.material.emissiveIntensity=flash?.6:0;mesh.material.transparent=false;
+      const flash=warn&&Math.sin(time*16)>0;mesh.material.color.set(flash?'#ffd889':'#e6f4dd');mesh.material.emissive.set(flash?'#a45c16':'#000000');mesh.material.emissiveIntensity=flash?.6:0;mesh.material.transparent=false;
     }
     for(const [id,mesh] of this.boards)if(!live.has(id)){this.scene.remove(mesh);mesh.material.dispose();this.boards.delete(id);}
-    if(this.playerId!==g.character){this.scene.remove(this.player);this.playerId=g.character;this.player=this.make(g.character);this.player.visible=false;}
+    if(this.playerId!==g.character){this.scene.remove(this.player);this.playerId=g.character;this.player=this.make(g.character);this.player.visible=false;this.hands.setColor(CHARACTERS.find(c=>c.id===g.character).color);}
     const jump=g.jumpHeight/100;
     this.player.position.set(player.x/100,(g.boardAt(player)?.active ? .075 : -.055)+jump,player.y/100);
     this.player.rotation.set(0,Math.atan2(g.lastDirection.x,g.lastDirection.y),g.roll?(time-g.roll.start)/g.roll.duration*Math.PI*4:0);
     this.enemy.position.set(enemy.x/100,g.time<enemy.stunUntil?.24:-.04,enemy.y/100);
     this.enemy.rotation.set(0,Math.PI/2-enemy.angle,g.time<enemy.stunUntil?Math.PI/2:0);
+    this.blob.position.set(enemy.x/100,-.07,enemy.y/100);
     if(g.pinkHunter){if(!this.hunter)this.hunter=this.make('pink');const h=g.pinkHunter,stride=(time-h.born)*19;this.hunter.position.set(h.x/100,.02+Math.abs(Math.sin(stride))*.055,h.y/100);this.hunter.rotation.set(.12,Math.PI/2-h.angle,Math.sin(stride)*.06);}else if(this.hunter){this.scene.remove(this.hunter);this.hunter=null;}
     const visible=new Set();
     const place=(item,kind,x,y,z,height)=>{visible.add(item);let object=this.entities.get(item);if(!object){object=this.make(kind,height);this.entities.set(item,object);}object.position.set(x,y,z);};
@@ -104,8 +113,28 @@ export class Renderer3D{
       for(let t=0;t<=shot.duration+1/60;t+=1/60){const pos=projectilePosition(shot,t),floor=g.boardAt(pos)?7.5:0;hit=pos;points.push(new THREE.Vector3(pos.x/100,Math.max(pos.height,floor)/100,pos.y/100));if(pos.falling&&pos.height<=floor+.001)break;}
       this.arc.geometry.dispose();this.arc.geometry=new THREE.BufferGeometry().setFromPoints(points);this.arc.computeLineDistances();this.landing.position.set(hit.x/100,(g.boardAt(hit)? .075:0)+.008,hit.y/100);
     }
-    this.room.update(time);
-
+    const now=performance.now()/1000,dt=Math.min(.1,now-this.clock);this.clock=now;
+    if(this.death)this.jumpscare(now,g);
+    this.hands.update(now,dt,g.alive&&g.moving,g.airborne);
+    this.buzz=this.room.update(time);
     this.renderer.render(this.scene,this.camera);
+  }
+  // Caught: the camera is yanked round to the captor, which then lunges into your face.
+  jumpscare(now,g){
+    const d=this.death,t=now-d.start,captor=d.captor==='pink'&&this.hunter?this.hunter:this.enemy,cam=this.camera.position;
+    if(!d.from)d.from={x:captor.position.x,y:captor.position.y,z:captor.position.z,yaw:this.yaw,pitch:this.pitch};
+    const height=MODELS[d.captor==='pink'?'pink':'sigma'].height,eye=height*.95;
+    const dx=d.from.x-cam.x,dz=d.from.z-cam.z,flat=Math.hypot(dx,dz)||1;
+    let yaw=Math.atan2(dx,-dz);while(yaw-d.from.yaw>Math.PI)yaw-=Math.PI*2;while(yaw-d.from.yaw<-Math.PI)yaw+=Math.PI*2;
+    const lunge=THREE.MathUtils.smoothstep(t,.13,.27),turn=THREE.MathUtils.smoothstep(t,0,.12);
+    this.yaw=d.from.yaw+(yaw-d.from.yaw)*turn;
+    const face={x:cam.x+dx/flat*.7,z:cam.z+dz/flat*.7,y:cam.y-eye*1.15};
+    this.pitch=d.from.pitch+(Math.atan2(d.from.y+eye-cam.y,flat)*(1-lunge)-d.from.pitch)*turn;
+    captor.position.set(d.from.x+(face.x-d.from.x)*lunge,d.from.y+(face.y-d.from.y)*lunge,d.from.z+(face.z-d.from.z)*lunge);
+    captor.scale.setScalar(1+.15*lunge);captor.rotation.set(0,Math.atan2(-dx,-dz),0);
+    const shake=lunge>0?.012*Math.max(.3,1-(t-.27)*.8):0;
+    if(shake){captor.position.x+=(Math.random()-.5)*shake;captor.position.y+=(Math.random()-.5)*shake;captor.rotation.z=(Math.random()-.5)*.12;}
+    this.camera.fov=78-14*lunge;this.camera.updateProjectionMatrix();
+    this.camera.rotation.set(this.pitch+(Math.random()-.5)*shake*.6,-this.yaw+(Math.random()-.5)*shake*.6,(Math.random()-.5)*shake);
   }
 }

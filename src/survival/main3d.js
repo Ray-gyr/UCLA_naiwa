@@ -1,34 +1,47 @@
-import {CHARACTERS,PLAYABLE,PORTRAITS,RULES as R} from './config.js';
-import {SurvivalGame} from './engine.js';
+import {CHARACTERS,PLAYABLE,PORTRAITS,ITEMS} from './config.js';
+import {SurvivalGame,distance} from './engine.js';
 import {Renderer3D} from './render3d.js';
 import {GameAudio} from './audio.js';
 
 const $=s=>document.querySelector(s),audio=new GameAudio();
-let selected='frog',game=null,paused=false,session=null,run=0,noticeUntil=0,submitting=false;
-const canvas=$('#game'),keys=new Set();let renderer3d=null,touch={x:0,y:0},equipped='egg',lookTouch=null,wasLocked=false;
+const QUIT='主动结束本局。',ITEM_ORDER=['egg','poop'],SCARE_MS=1500;
+let selected='frog',game=null,paused=false,session=null,run=0,noticeUntil=0,submitting=false,dying=false;
+const canvas=$('#game'),keys=new Set();let renderer3d=null,touch={x:0,y:0},equipped='egg',lookTouch=null,wasLocked=false,wheel=0,lastWheel=0,lastSwitch=0;
+const pick=list=>list[Math.floor(Math.random()*list.length)];
 const timeText=t=>`${String(Math.floor(t/60)).padStart(2,'0')}:${(t%60).toFixed(1).padStart(4,'0')}`;
 function message(text){$('#notice').textContent=text;noticeUntil=performance.now()+3000;$('#notice').style.opacity=1;}
-function safeName(){return ($('#name').value.trim()||'路过的奶蛙').slice(0,24);}
+function safeName(){return ($('#name').value.trim()||'无名奶蛙').slice(0,24);}
 function localScores(){try{return JSON.parse(localStorage.getItem('naiwa:survival:scores')||'[]');}catch{return [];}}
 function saveLocal(row){try{localStorage.setItem('naiwa:survival:scores',JSON.stringify([...localScores(),row].sort((a,b)=>b.duration-a.duration).slice(0,20)));}catch{}}
 async function request(body){const response=await fetch('/api/survival',{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(7000)});const result=await response.json();if(!response.ok)throw Error(result.error||'暂时连接不上排行榜');return result;}
-function listScores(rows){const list=$('#ranking');list.replaceChildren();if(!rows.length){const p=document.createElement('p');p.textContent='还没有成绩。第一只上榜的会是谁？';p.style.cssText='font-size:12px;color:#819889';list.append(p);}
+function listScores(rows){const list=$('#ranking');list.replaceChildren();if(!rows.length){const p=document.createElement('p');p.textContent='还没有奶蛙活着回来过。';p.className='empty';list.append(p);}
   rows.forEach((row,index)=>{const div=document.createElement('div');div.className='rank';const no=document.createElement('span');no.textContent=String(index+1).padStart(2,'0');const text=document.createElement('div');text.textContent=row.name;const small=document.createElement('small');small.textContent=CHARACTERS.find(c=>c.id===row.character)?.name||'奶蛙';text.append(small);const score=document.createElement('strong');score.textContent=`${Number(row.duration).toFixed(1)}s`;div.append(no,text,score);list.append(div);});}
-async function loadBoard(){try{const data=await request();if(data.enabled){$('#board-status').textContent=data.local?'本地演示榜 · 重启后清空':'全站生存榜 · 按存活时间排名';listScores(data.scores);return;}}catch{}$('#board-status').textContent='全站排行榜未连接 · 当前仅显示本机记录';listScores(localScores());}
-function choose(id){selected=id;for(const b of document.querySelectorAll('.character')){b.classList.toggle('selected',b.dataset.id===id);b.setAttribute('aria-pressed',String(b.dataset.id===id));}const character=CHARACTERS.find(c=>c.id===id);$('#selected-info').textContent=`${character.name} / ${character.description}`;}
-for(const c of CHARACTERS){const b=document.createElement('button');b.className=`character${c.locked?' locked':''}`;b.dataset.id=c.id;b.setAttribute('aria-label',`${c.name}，${c.description}`);b.setAttribute('aria-pressed','false');const portrait=document.createElement('img');portrait.src=PORTRAITS[c.id];portrait.alt=c.name;portrait.width=180;portrait.height=180;const title=document.createElement('b');title.textContent=c.name;const tag=document.createElement('small');tag.textContent=c.locked?'🔒 未拥有':c.tag;b.append(portrait,title,tag);b.disabled=!!c.locked;b.addEventListener('click',()=>choose(c.id));$('#characters').append(b);}choose('frog');
-$('.section-title>span').textContent=`${PLAYABLE.length} 位可用角色`;
+async function loadBoard(){try{const data=await request();if(data.enabled){$('#board-status').textContent=data.local?'本地演示榜 · 重启就忘了你':'全站幸存者 · 按活了多久排';listScores(data.scores);return;}}catch{}$('#board-status').textContent='全站排行榜没连上 · 这里只有你自己的记录';listScores(localScores());}
+
+// Lobby: polaroid "missing frog" cards.
+function choose(id){selected=id;for(const b of document.querySelectorAll('.character')){b.classList.toggle('selected',b.dataset.id===id);b.setAttribute('aria-pressed',String(b.dataset.id===id));}const character=CHARACTERS.find(c=>c.id===id);$('#selected-info').innerHTML='';const b=document.createElement('b');b.textContent=`${character.name} · ${character.tag}`;$('#selected-info').append(b,document.createElement('br'),character.description);}
+CHARACTERS.forEach((c,i)=>{const b=document.createElement('button');b.className=`character${c.locked?' locked':''}`;b.style.setProperty('--tilt',`${((i*37)%7-3)*.7}deg`);b.dataset.id=c.id;b.setAttribute('aria-label',`${c.name}，${c.description}`);b.setAttribute('aria-pressed','false');const frame=document.createElement('span');frame.className='photo';const portrait=document.createElement('img');portrait.src=PORTRAITS[c.id];portrait.alt=c.name;portrait.width=180;portrait.height=180;frame.append(portrait);const title=document.createElement('b');title.textContent=c.name;const tag=document.createElement('small');tag.textContent=c.locked?'🔒 '+c.tag:c.tag;b.append(frame,title,tag);b.disabled=!!c.locked;b.addEventListener('click',()=>choose(c.id));$('#characters').append(b);});choose('frog');
+$('.section-title>span').textContent=`${PLAYABLE.length} 只自愿报名（其实没有）`;
+
+// Hotbar at the bottom centre.
+const slots={};
+for(const [i,kind] of ITEM_ORDER.entries()){const slot=document.createElement('button');slot.className='slot';slot.type='button';slot.dataset.kind=kind;const key=document.createElement('kbd');key.textContent=i+1;const img=document.createElement('img');img.src=ITEMS[kind].icon;img.alt='';const count=document.createElement('b');const name=document.createElement('small');name.textContent=ITEMS[kind].name;slot.append(key,img,count,name);slot.addEventListener('click',()=>equip(kind));$('#hotbar').append(slot);slots[kind]={slot,count};}
+{const hint=document.createElement('span');hint.className='hotbar-hint';hint.textContent='滚轮切换';$('#hotbar').append(hint);}
+const owned=kind=>kind==='egg'?game.eggs:game.poops;
+function equip(kind){if(!game?.alive||paused)return;equipped=kind;}
+function cycleItem(step=1){const i=ITEM_ORDER.indexOf(equipped);equipped=ITEM_ORDER[(i+step+ITEM_ORDER.length)%ITEM_ORDER.length];}
 
 function resize(){renderer3d?.resize();}
 window.addEventListener('resize',resize);
 async function start(){
-  if(submitting)return;submitting=true;const current=++run;$('#start').disabled=true;$('#start').textContent='正在进入水域…';audio.stop();
+  if(submitting)return;submitting=true;const current=++run;$('#start').disabled=true;$('#start').textContent='正在把你推下水…';audio.stop();
   try{await audio.unlock();}catch{message('音频暂时不可用，可以继续游戏');}
-  try{renderer3d??=new Renderer3D(canvas);await renderer3d.prepare(selected);}catch(error){console.error(error);message('三维模型加载失败，请刷新重试');submitting=false;$('#start').disabled=false;$('#start').textContent='开始游戏';return;}
+  try{renderer3d??=new Renderer3D(canvas);await renderer3d.prepare(selected);}catch(error){console.error(error);message('三维模型加载失败，请刷新重试');submitting=false;$('#start').disabled=false;$('#start').innerHTML='下水 <span>↗</span>';return;}
   let remote=null;try{remote=await request({action:'start',name:safeName(),character:selected});}catch{}
   if(current!==run)return;
-  session=remote?.enabled?remote:null;game=new SurvivalGame(selected);game.drain();paused=false;keys.clear();touch={x:0,y:0};equipped='egg';
-  renderer3d.start(game);document.body.classList.add('playing');document.body.classList.remove('has-result');$('#lobby').hidden=true;$('#result').hidden=true;$('#arena').hidden=false;$('#pause-overlay').hidden=true;$('#pause').textContent='暂停';resize();canvas.focus();audio.play('start');message('3 秒准备时间 · 别让他听见你踩水');$('#start').disabled=false;$('#start').innerHTML='进入水域 <span>↗</span>';submitting=false;
+  session=remote?.enabled?remote:null;game=new SurvivalGame(selected);game.drain();paused=false;dying=false;document.body.classList.remove('dying');keys.clear();touch={x:0,y:0};equipped='egg';
+  renderer3d.start(game);document.body.classList.add('playing');document.body.classList.remove('has-result');$('#scare').className='';$('#lobby').hidden=true;$('#result').hidden=true;$('#arena').hidden=false;$('#pause-overlay').hidden=true;$('#pause').textContent='暂停';resize();canvas.focus();
+  audio.play('start');audio.startAmbient();message('3 秒后他会醒。别踩水，他听得见。');$('#start').disabled=false;$('#start').innerHTML='下水 <span>↗</span>';submitting=false;
 }
 function requestLook(){
   if(!game?.alive||paused)return;
@@ -38,25 +51,32 @@ function togglePause(value=!paused){
   if(!game?.alive)return;paused=value;keys.clear();touch={x:0,y:0};$('#pause-overlay').hidden=!paused;$('#pause').textContent=paused?'继续':'暂停';
   if(paused){if(document.pointerLockElement===canvas)document.exitPointerLock();audio.context?.suspend();}else{audio.context?.resume();canvas.focus();}
 }
+const DEATH_TITLES=['你被抱走了','寄','西格玛很满意','你已经是西格玛的形状了','嘎。'];
+const DEATH_TAILS=['他说下次还来找你玩。','你的拖鞋还漂在水面上。','据说他只是想要一个抱抱。','池水深度：你。','管理处提醒：请勿在泳池内被抓。','他把你的名字记在了小本本上。'];
 async function finish(){
-  const ended=game,current=run;document.body.classList.add('has-result');if(document.pointerLockElement===canvas)document.exitPointerLock();keys.clear();touch={x:0,y:0};const row={name:safeName(),character:ended.originalCharacter,duration:Math.round(ended.time*1000)/1000};saveLocal(row);
-  $('#result').hidden=false;$('#final-time').textContent=`${ended.time.toFixed(1)}s`;$('#result-title').textContent=ended.reason==='主动结束本局。'?'本局结束':'被抓住了';$('#result-reason').textContent=ended.reason;$('#save-state').textContent='成绩已保存到本机。';$('#pause-overlay').hidden=true;
-  if(session?.token&&ended.reason!=='主动结束本局。'){
-    $('#save-state').textContent='正在记录成绩…';try{const data=await request({action:'finish',token:session.token,duration:row.duration});if(current!==run)return;$('#save-state').textContent=data.enabled?'成绩已记入生存排行榜。':'全站榜未连接，成绩已保存到本机。';}catch{if(current===run)$('#save-state').textContent='全站榜暂时连接失败，成绩已保存在本机。';}}
+  const ended=game,current=run,quit=ended.reason===QUIT;dying=false;document.body.classList.remove('dying');audio.stopAmbient();
+  document.body.classList.add('has-result');if(document.pointerLockElement===canvas)document.exitPointerLock();keys.clear();touch={x:0,y:0};const row={name:safeName(),character:ended.originalCharacter,duration:Math.round(ended.time*1000)/1000};saveLocal(row);
+  $('#result').hidden=false;$('#final-time').textContent=`${ended.time.toFixed(1)}s`;$('#result-title').textContent=quit?'你上岸了（暂时）':pick(DEATH_TITLES);$('#result-reason').textContent=quit?'西格玛目送你离开。他会记住你的脸。':`${ended.reason}${pick(DEATH_TAILS)}`;$('#save-state').textContent='成绩已保存到本机。';$('#pause-overlay').hidden=true;
+  if(session?.token&&!quit){
+    $('#save-state').textContent='正在把你刻上墓碑…';try{const data=await request({action:'finish',token:session.token,duration:row.duration});if(current!==run)return;$('#save-state').textContent=data.enabled?'成绩已刻上幸存者榜。':'全站榜没连上，成绩已保存到本机。';}catch{if(current===run)$('#save-state').textContent='全站榜暂时连不上，成绩已保存在本机。';}}
   await loadBoard();
 }
-function events(){for(const e of game.drain()){if(e.type==='message')message(e.text);if(e.type==='egg')audio.play('egg',e,game.player,2);if(e.type==='water')audio.water(e,game.player);if(e.type==='laugh')audio.play('laugh',e,game.player);if(e.type==='pickup')message(e.kind==='egg'?'捡到奶蛋 +1':'捡到奶屎 +1');if(e.type==='caught'){audio.play('laugh',e.player,game.player);audio.play('laugh',e.enemy,game.player);finish();}}}
-function cycleItem(){equipped=equipped==='egg'?'poop':'egg';}
+function caught(e){
+  const current=run;dying=true;document.body.classList.add('dying');renderer3d.kill(e.captor);audio.stopAmbient();audio.bigLaugh();
+  if(document.pointerLockElement===canvas)document.exitPointerLock();
+  $('#scare').className='on';setTimeout(()=>{if(current===run&&dying)finish();},SCARE_MS);
+}
+function events(){for(const e of game.drain()){if(e.type==='message')message(e.text);if(e.type==='egg')audio.landEgg(e,game.player);if(e.type==='plop')audio.plop(e,game.player);if(e.type==='water')audio.water(e,game.player);if(e.type==='laugh')audio.play('laugh',e,game.player);if(e.type==='pickup')message(e.kind==='egg'?'捡到奶蛋 +1 · 还是温的':'捡到奶屎 +1 · 别问');if(e.type==='caught')caught(e);}}
 function updateHUD(){
  const g=game;$('#timer').textContent=timeText(g.time);
- if((equipped==='egg'?g.eggs:g.poops)===0&&(equipped==='egg'?g.poops:g.eggs)>0)cycleItem();
- $('#inventory').textContent=`${equipped==='egg'?'▸ ':''}奶蛋 ${g.eggs}  ·  ${equipped==='poop'?'▸ ':''}奶屎 ${g.poops}`;
- renderer3d.hold((equipped==='egg'?g.eggs:g.poops)>0?equipped:null);
+ if(owned(equipped)===0){const other=ITEM_ORDER.find(k=>owned(k)>0);if(other)equipped=other;}
+ for(const kind of ITEM_ORDER){const {slot,count}=slots[kind],n=owned(kind);count.textContent=n;slot.classList.toggle('active',kind===equipped);slot.classList.toggle('empty',n===0);}
+ renderer3d.hold(g.alive&&owned(equipped)>0?equipped:null);
  const left=Math.max(0,g.cooldown-g.time),c=CHARACTERS.find(c=>c.id===g.character),active=['small','bean','pink'].includes(g.character);
- $('#skill-hint').hidden=!active;$('#skill-state').textContent=g.character==='pink'?'逃脱 · 仅一次':`${c.tag} · ${left>0?left.toFixed(1)+'s':'就绪'}`;
+ $('#skill-hint').hidden=!active;$('#skill-state').textContent=g.character==='pink'?(g.pinkUsed?'装死 · 用掉了':'装死 · 仅一次'):`${c.tag} · ${left>0?left.toFixed(1)+'s':'就绪'}`;
  $('#passive-state').textContent=active?'':c.tag;
  $('#skill-touch').hidden=!active;$('#skill-touch').disabled=left>0||(g.character==='pink'&&g.pinkUsed);
- $('#throw-touch').disabled=(equipped==='egg'?g.eggs:g.poops)<=0;
+ $('#throw-touch').disabled=owned(equipped)<=0;
  $('#look-hint').hidden=paused||!g.alive||document.pointerLockElement===canvas||matchMedia('(pointer:coarse)').matches;
 }
 let last=performance.now(),acc=0;
@@ -65,14 +85,20 @@ function frame(now){
  if(game){if(game.alive&&!paused){acc+=elapsed;while(acc>=1/60){
    const strafe=Number(keys.has('d'))-Number(keys.has('a'))+touch.x,forward=Number(keys.has('w'))-Number(keys.has('s'))-touch.y;
    game.update(1/60,{...renderer3d.movement(strafe,forward),look:renderer3d.facing(),jump:keys.has(' ')});events();acc-=1/60;if(!game.alive){acc=0;break;}
- }}else acc=0;updateHUD();renderer3d.draw(game);}
+ }}else acc=0;updateHUD();renderer3d.draw(game);if(renderer3d.buzz)audio.flicker();}
  if(now>noticeUntil)$('#notice').style.opacity=0;requestAnimationFrame(frame);
 }requestAnimationFrame(frame);
-function action(kind){if(!game?.alive||paused)return;if(kind==='skill')game.skill(renderer3d.skillAim(game.player));else game.throw(equipped,renderer3d.throwAim());events();}
+function action(kind){
+  if(!game?.alive||paused)return;
+  if(kind==='skill')game.skill(renderer3d.skillAim(game.player));
+  else if(game.throw(equipped,renderer3d.throwAim())){renderer3d.threw();audio.throw(equipped);}
+  events();
+}
 window.addEventListener('keydown',e=>{
  if(['INPUT','TEXTAREA'].includes(e.target.tagName)||!game?.alive)return;const key=e.key.toLowerCase();
  if(['w','a','s','d','e',' ','escape'].includes(key))e.preventDefault();
  if(key==='escape'&&!e.repeat){togglePause(true);return;}if(paused)return;keys.add(key);if(key==='e'&&!e.repeat)action('skill');
+ const slot=Number(key)-1;if(ITEM_ORDER[slot])equip(ITEM_ORDER[slot]);
 });
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 window.addEventListener('blur',()=>{if(game?.alive&&!paused)togglePause(true);});
@@ -80,7 +106,12 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&game?.aliv
 document.addEventListener('pointerlockchange',()=>{const locked=document.pointerLockElement===canvas;if(wasLocked&&!locked&&game?.alive&&!paused)togglePause(true);wasLocked=locked;});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&game?.alive&&!paused)renderer3d.look(e.movementX,e.movementY);});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
-canvas.addEventListener('wheel',e=>{if(!game?.alive||paused)return;e.preventDefault();renderer3d.adjustArc(e.deltaY);},{passive:false});
+// Wheel switches items. Trackpads fire many small events, so accumulate and rate-limit.
+canvas.addEventListener('wheel',e=>{
+ if(!game?.alive||paused)return;e.preventDefault();const now=performance.now();
+ if(now-lastWheel>200)wheel=0;lastWheel=now;wheel+=e.deltaMode===1?e.deltaY*33:e.deltaY;
+ if(Math.abs(wheel)>=40&&now-lastSwitch>140){cycleItem(Math.sign(wheel));wheel=0;lastSwitch=now;}
+},{passive:false});
 canvas.addEventListener('pointerdown',e=>{
  if(!game?.alive||paused)return;
  if(e.pointerType==='touch'){lookTouch={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY};canvas.setPointerCapture(e.pointerId);return;}
@@ -99,10 +130,11 @@ function moveStick(e){if(e.pointerId!==stickPointer)return;const r=stick.getBoun
 stick.addEventListener('pointerdown',e=>{stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);moveStick(e);});stick.addEventListener('pointermove',moveStick);
 for(const type of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(type,()=>{stickPointer=null;touch={x:0,y:0};stick.firstElementChild.style.transform='';});
 $('#start').onclick=start;$('#again').onclick=start;
-$('#choose').onclick=()=>{$('#result').hidden=true;$('#arena').hidden=true;$('#lobby').hidden=false;game=null;document.body.classList.remove('playing','has-result');if(document.pointerLockElement===canvas)document.exitPointerLock();audio.stop();};
+$('#choose').onclick=()=>{run++;dying=false;$('#scare').className='';$('#result').hidden=true;$('#arena').hidden=true;$('#lobby').hidden=false;game=null;document.body.classList.remove('playing','has-result');if(document.pointerLockElement===canvas)document.exitPointerLock();audio.stop();};
 $('#pause').onclick=()=>togglePause();$('#resume').onclick=()=>{togglePause(false);requestLook();};
-$('#quit').onclick=()=>{game.alive=false;game.reason='主动结束本局。';finish();};
+$('#quit').onclick=()=>{game.alive=false;game.reason=QUIT;finish();};
 $('#jump-touch').onclick=()=>{if(game?.alive&&!paused)game.jump();};
-$('#throw-touch').onclick=()=>action('throw');$('#skill-touch').onclick=()=>action('skill');$('#inventory').onclick=cycleItem;
-$('#refresh').onclick=loadBoard;$('#sound').onclick=()=>{audio.muted=!audio.muted;$('#sound').textContent=`声音 ${audio.muted?'关':'开'}`;if(audio.muted)audio.stop();};
+$('#throw-touch').onclick=()=>action('throw');$('#skill-touch').onclick=()=>action('skill');
+$('#refresh').onclick=loadBoard;$('#sound').onclick=()=>{audio.setMuted(!audio.muted);$('#sound').textContent=`声音 ${audio.muted?'关':'开'}`;};
+if(import.meta.env?.DEV)window.__naiwa={get game(){return game;},get renderer(){return renderer3d;},start};
 loadBoard();
