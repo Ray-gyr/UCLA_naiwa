@@ -1,0 +1,13 @@
+import {build} from 'esbuild';
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+const root=new URL('../',import.meta.url),source=new URL('src/survival/',root);
+const sounds={};for(const name of ['嘎嘎滴啦虾.mp3','安迪.mp3','奶蛙-桌宠笑声.wav'])sounds[name]=`data:${name.endsWith('.wav')?'audio/wav':'audio/mpeg'};base64,${(await readFile(new URL('assets/voices/'+name,root))).toString('base64')}`;
+const result=await build({entryPoints:[fileURLToPath(new URL('main3d.js',source))],bundle:true,write:false,minify:true,format:'iife',target:'es2022',plugins:[{name:'offline-assets',setup(build){
+  build.onLoad({filter:/survival[/\\]config\.js$/},async args=>{let code=await readFile(args.path,'utf8');for(const match of [...code.matchAll(/new URL\('([^']+)',import.meta.url\)\.href/g)]){const path=match[1],bytes=await readFile(new URL(path,new URL('config.js',source)));code=code.replace(match[0],JSON.stringify(`data:image/${path.endsWith('.webp')?'webp':'png'};base64,${bytes.toString('base64')}`));}return {contents:code,loader:'js'};});
+  build.onLoad({filter:/survival[/\\]models\.js$/},async args=>{let code=await readFile(args.path,'utf8');for(const match of [...code.matchAll(/'\/models\/([^']+)'/g)]){const bytes=await readFile(new URL('public/models/'+match[1],root));code=code.replace(match[0],JSON.stringify(`data:model/gltf-binary;base64,${bytes.toString('base64')}`));}return {contents:code,loader:'js'};});
+  build.onLoad({filter:/survival[/\\]audio\.js$/},async args=>({contents:(await readFile(args.path,'utf8')).replace('`/assets/voices/${encodeURIComponent(file)}`',nameExpression(sounds)),loader:'js'}));
+  build.onLoad({filter:/survival[/\\]main3d\.js$/},async args=>({contents:(await readFile(args.path,'utf8')).replace('async function request(body){',"async function request(body){if(location.protocol==='file:')return {enabled:false};"),loader:'js'}));
+}}]});
+function nameExpression(map){return `(${JSON.stringify(map)})[file]`;}
+const css=await readFile(new URL('src/survival/style.css',root),'utf8');let html=await readFile(new URL('survival.html',root),'utf8');html=html.replace('<link rel="stylesheet" href="/src/survival/style.css">',`<style>${css}</style>`).replace('<script type="module" src="/src/survival/main3d.js"></script>',`<script>${result.outputFiles[0].text.replaceAll('</script','<\\/script')}</script>`).replace('<link rel="icon" href="/favicon.png">','').replace('<a href="/models.html">查看模型</a>','');await mkdir(new URL('previews/',root),{recursive:true});await writeFile(new URL('previews/survival-3d.html',root),html);console.log('Built previews/survival-3d.html with embedded Tripo GLBs.');

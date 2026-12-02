@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {MODELS} from '../src/survival/models.js';
+function glb(id){const raw=readFileSync(new URL('../public'+MODELS[id].url,import.meta.url));assert.equal(raw.toString('ascii',0,4),'glTF');assert.equal(raw.readUInt32LE(4),2);assert.equal(raw.readUInt32LE(8),raw.length);const size=raw.readUInt32LE(12);return {doc:JSON.parse(raw.toString('utf8',20,20+size)),bin:raw.subarray(28+size)};}
+function accessorBytes(model,index){const a=model.doc.accessors[index],v=model.doc.bufferViews[a.bufferView];return model.bin.subarray(v.byteOffset||0,(v.byteOffset||0)+v.byteLength);}
+test('all sixteen LAP assets are valid self-contained GLBs',()=>{assert.equal(Object.keys(MODELS).length,16);for(const id of Object.keys(MODELS)){const {doc,bin}=glb(id);assert.ok(doc.meshes.length>0);assert.ok(doc.images.length>0);assert.ok(doc.buffers[0].byteLength<=bin.length);assert.ok(doc.images.every(i=>Number.isInteger(i.bufferView)&&!i.uri));assert.ok(doc.buffers.every(b=>!b.uri));}});
+test('pink is exactly the frog mesh with a changed albedo, preventing duplicated faces',()=>{const frog=glb('frog'),pink=glb('pink');assert.deepEqual(pink.doc.meshes,frog.doc.meshes);assert.deepEqual(pink.doc.nodes,frog.doc.nodes);for(const mesh of frog.doc.meshes)for(const p of mesh.primitives)for(const index of [...Object.values(p.attributes),p.indices])assert.deepEqual(accessorBytes(pink,index),accessorBytes(frog,index));assert.notDeepEqual(pink.doc.materials[0].pbrMetallicRoughness.baseColorTexture,frog.doc.materials[0].pbrMetallicRoughness.baseColorTexture);});

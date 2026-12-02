@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { readFileSync } from 'node:fs';
 
 // og:image 必须是绝对地址。Vercel 构建时会提供 VERCEL_PROJECT_PRODUCTION_URL；
 // 绑定了自定义域名的话可以设置 SITE_URL 环境变量覆盖。
@@ -43,7 +44,9 @@ function devStatsMock() {
 }
 
 export default defineConfig({
+  build: { rollupOptions: { input: { shrine: 'index.html', survival: 'survival.html', models: 'models.html' } } },
   plugins: [
+    { name: 'survival-audio', generateBundle() { for (const name of ['嘎嘎滴啦虾.mp3', '安迪.mp3', '奶蛙-桌宠笑声.wav']) this.emitFile({type:'asset', fileName:`assets/voices/${name}`, source:readFileSync(new URL(`./assets/voices/${name}`,import.meta.url))}); } },
     {
       name: 'site-url',
       transformIndexHtml: (html) => html.replaceAll('__SITE_URL__', siteUrl.replace(/\/$/, '')),

@@ -4,3 +4,9 @@ dist
 .DS_Store
 .env
 .env*.local
+
+# Local self-contained preview; production serves individual GLBs.
+previews/
+
+# Rejected intermediate meshes stay local.
+references/models/

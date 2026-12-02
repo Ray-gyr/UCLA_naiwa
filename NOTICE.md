@@ -6,6 +6,7 @@
 
 - `assets/pics/`、`assets/voices/` 里的奶蛙图片和音效
 - 由它们生成的 `src/media/`、`public/og.png`、`public/favicon.png`、`public/apple-touch-icon.png`
+- `references/` 中的角色参考图、三视图，以及 `public/models/` 中基于这些角色制作的三维模型和贴图
 
 如果你是素材的版权方并希望移除，请开 issue 联系。
 
@@ -14,3 +15,5 @@
 ---
 
 **Code** is licensed under the [MIT License](LICENSE). **Images and audio** in `assets/pics/`, `assets/voices/`, and their derivatives in `src/media/` and `public/` are **not** covered by the MIT License; they remain the property of their respective owners and are used here for a non-commercial fan site only.
+
+Character references in `references/`, and the derived 3D models and textures in `public/models/`, are also excluded from the MIT License.

@@ -1,0 +1,312 @@
+{
+  "workflow": "Original image → LAP image-to-image: complete full body, plain white background, front/right/back consistent orthographic views → split into separate views → Tripo multi-view of ONE object. Never treat the three-view sheet as three characters.",
+  "images": [
+    {
+      "number": 1,
+      "character": "西格玛奶蛙",
+      "status": "Tripo_multiview_GLB_downloaded",
+      "local_path": "references/originals/01-sigma.png",
+      "rejected_direct_original_model": "Generated before preprocessing; do not adopt (sigma cropped bust; frog sheet interpreted as three objects).",
+      "views": {
+        "front": "references/views/sigma/front.webp",
+        "right": "references/views/sigma/right.webp",
+        "back": "references/views/sigma/back.webp"
+      },
+      "model": {
+        "path": "public/models/sigma.glb",
+        "triangles": 28266,
+        "skins": 0,
+        "animations": 0,
+        "review": "Corrected front/LEFT/back export; rear mesh visually checked, no duplicated facial features."
+      },
+      "side_input_slot": "left"
+    },
+    {
+      "number": 2,
+      "character": "奶蛙",
+      "status": "Tripo_multiview_GLB_downloaded",
+      "local_path": "references/originals/02-frog.png",
+      "rejected_direct_original_model": "Generated before preprocessing; do not adopt (sigma cropped bust; frog sheet interpreted as three objects).",
+      "views": {
+        "front": "references/views/frog/front.webp",
+        "right": "references/views/frog/right.webp",
+        "back": "references/views/frog/back.webp"
+      },
+      "model": {
+        "path": "public/models/frog.glb",
+        "triangles": 29176,
+        "skins": 0,
+        "animations": 0
+      }
+    },
+    {
+      "number": 3,
+      "character": "奶蛋",
+      "status": "Tripo_multiview_GLB_downloaded",
+      "local_path": "references/originals/03-egg.png",
+      "views": {
+        "front": "references/views/egg/front.webp",
+        "right": "references/views/egg/right-v3.png",
+        "back": "references/views/egg/back.webp"
+      },
+      "candidate_right": "references/views/egg/right-candidate.png",
+      "correction": "Latest LAP side generated from original front; nose/mouth retained and black cheek line removed. Model exported for 3D review.",
+      "model": {
+        "path": "public/models/egg.glb",
+        "triangles": 29570,
+        "skins": 0,
+        "animations": 0
+      }
+    },
+    {
+      "number": 4,
+      "character": "小奶蛙",
+      "status": "Tripo_multiview_GLB_downloaded",
+      "local_path": "references/originals/04-small.png",
+      "views": {
+        "front": "references/views/small/front.webp",
+        "right": "references/views/small/right.webp",
+        "back": "references/views/small/back.webp"
+      },
+      "model": {
+        "path": "public/models/small.glb",
+        "triangles": 28396,
+        "skins": 0,
+        "animations": 0
+      }
+    },
+    {
+      "number": 5,
+      "character": "奶鼠",
+      "status": "Tripo_multiview_GLB_downloaded",
+      "local_path": "references/originals/05-mouse.png",
+      "views": {
+        "front": "references/views/mouse/front.webp",
+        "right": "references/views/mouse/right.webp",
+        "back": "references/views/mouse/back.webp"
+      },
+      "model": {
+        "path": "public/models/mouse.glb",
+        "triangles": 28196,
+        "skins": 0,
+        "animations": 0
+      }
+    },
+    {
+      "number": 6,
+      "character": "奶粉",
+      "status": "frog_mesh_recolored_pink",
+      "local_path": "references/originals/06-pink.png",
+      "views": {
+        "front": "references/views/pink/front.webp",
+        "right": "references/views/pink/right.webp",
+        "back": "references/views/pink/back.webp"
+      },
+      "model": {
+        "path": "public/models/pink.glb",
+        "source_mesh": "public/models/frog.glb",
+        "triangles": 29176,
+        "skins": 0,
+        "animations": 0,
+        "review": "Identical frog geometry and single face; yellow skin recolored pink, belly/eyes/hands retained."
+      }
+    },
+    {
+      "number": 7,
+      "character": "奶豆",
+      "status": "Tripo_multiview_GLB_downloaded",
+      "local_path": "references/originals/07-bean.png",
+      "views": {
+        "front": "references/views/bean/front.webp",
+        "right": "references/views/bean/right.webp",
+        "back": "references/views/bean/back.webp"
+      },
+      "model": {
+        "path": "public/models/bean.glb",
+        "triangles": 29478,
+        "skins": 0,
+        "animations": 0
+      }
+    },
+    {
+      "number": 8,
+      "character": "奶狗",
+      "status": "Tripo_multiview_GLB_downloaded",
+      "local_path": "references/originals/08-dog.png",
+      "views": {
+        "front": "references/views/dog/front.webp",
+        "right": "references/views/dog/right.webp",
+        "back": "references/views/dog/back.webp"
+      },
+      "model": {
+        "path": "public/models/dog.glb",
+        "triangles": 28652,
+        "skins": 0,
+        "animations": 0
+      }
+    },
+    {
+      "number": 9,
+      "character": "奶鸡",
+      "status": "Tripo_multiview_GLB_downloaded",
+      "local_path": "references/originals/09-chicken.png",
+      "views": {
+        "front": "references/views/chicken/front.webp",
+        "right": "references/views/chicken/right.webp",
+        "back": "references/views/chicken/back.webp"
+      },
+      "model": {
+        "path": "public/models/chicken.glb",
+        "triangles": 29146,
+        "skins": 0,
+        "animations": 0
+      }
+    },
+    {
+      "number": 10,
+      "character": "奶猫",
+      "status": "Tripo_multiview_GLB_downloaded",
+      "local_path": "references/originals/10-cat.png",
+      "views": {
+        "front": "references/views/cat/front.webp",
+        "right": "references/views/cat/right.webp",
+        "back": "references/views/cat/back.webp"
+      },
+      "model": {
+        "path": "public/models/cat.glb",
+        "triangles": 29472,
+        "skins": 0,
+        "animations": 0
+      }
+    },
+    {
+      "number": 11,
+      "character": "奶屎",
+      "status": "Tripo_multiview_GLB_downloaded",
+      "local_path": "references/originals/11-poop.png",
+      "views": {
+        "front": "references/views/poop/front.webp",
+        "right": "references/views/poop/right.webp",
+        "back": "references/views/poop/back.webp"
+      },
+      "correction": "removed extra limbs",
+      "model": {
+        "path": "public/models/poop.glb",
+        "triangles": 29222,
+        "skins": 0,
+        "animations": 0
+      }
+    },
+    {
+      "number": 12,
+      "character": "奶兔",
+      "status": "Tripo_multiview_GLB_downloaded",
+      "local_path": "references/originals/12-rabbit.png",
+      "views": {
+        "front": "references/views/rabbit/front.webp",
+        "right": "references/views/rabbit/right.webp",
+        "back": "references/views/rabbit/back.webp"
+      },
+      "model": {
+        "path": "public/models/rabbit.glb",
+        "triangles": 29652,
+        "skins": 0,
+        "animations": 0
+      }
+    },
+    {
+      "number": 13,
+      "character": "奶鱼",
+      "status": "Tripo_multiview_GLB_downloaded",
+      "local_path": "references/originals/13-fish.png",
+      "views": {
+        "front": "references/views/fish/front.webp",
+        "right": "references/views/fish/right.webp",
+        "back": "references/views/fish/back.webp"
+      },
+      "model": {
+        "path": "public/models/fish.glb",
+        "triangles": 29134,
+        "skins": 0,
+        "animations": 0
+      }
+    },
+    {
+      "number": 14,
+      "character": "豆奶",
+      "status": "Tripo_multiview_GLB_downloaded",
+      "local_path": "references/originals/14-soy.png",
+      "views": {
+        "front": "references/views/soy/front.webp",
+        "right": "references/views/soy/right.webp",
+        "back": "references/views/soy/back.webp"
+      },
+      "correction": "corrected strict profile head alignment",
+      "model": {
+        "path": "public/models/soy.glb",
+        "triangles": 29826,
+        "skins": 0,
+        "animations": 0,
+        "review": "Corrected front/LEFT/back export; rear mesh visually checked, no duplicated facial features."
+      },
+      "side_input_slot": "left"
+    },
+    {
+      "number": 15,
+      "character": "奶瓶",
+      "status": "Tripo_multiview_GLB_downloaded",
+      "local_path": "references/originals/15-bottle.png",
+      "views": {
+        "front": "references/views/bottle/front.webp",
+        "right": "references/views/bottle/right.webp",
+        "back": "references/views/bottle/back.webp"
+      },
+      "model": {
+        "path": "public/models/bottle.glb",
+        "triangles": 29896,
+        "skins": 0,
+        "animations": 0
+      }
+    },
+    {
+      "number": 16,
+      "character": "奶茶",
+      "status": "Tripo_multiview_GLB_downloaded",
+      "local_path": "references/originals/16-tea.png",
+      "views": {
+        "front": "references/views/tea/front.webp",
+        "right": "references/views/tea/right.webp",
+        "back": "references/views/tea/back.webp"
+      },
+      "model": {
+        "path": "public/models/tea.glb",
+        "triangles": 29592,
+        "skins": 0,
+        "animations": 0
+      }
+    }
+  ],
+  "canvas": "https://lap.ai/canvas/?canvas_id=IsSPyFEPXeRG",
+  "generation_settings": {
+    "model": "Tripo 3.1",
+    "faces": 30000,
+    "texture": true,
+    "pbr": true,
+    "independent_single_image_batches": 16
+  },
+  "preprocessing_requirements": {
+    "sigma": "Preserve original muscular Naiwa face/body; complete lower body and feet; arms separated for animation rigging.",
+    "frog": "Original is one character shown in three views, not three characters. Preserve proportions.",
+    "all": "Plain white empty background, full body/object, consistent front/right/back views, no labels/watermark."
+  },
+  "image_preprocessing": {
+    "model": "Nano Banana 2",
+    "resolution": "2K",
+    "aspect": "16:9",
+    "batch_count": 16,
+    "status": "16 reference sheets saved; egg profile corrected with nose/mouth retained and black cheek line removed",
+    "tripo_direct_original_input": "disconnected"
+  },
+  "animation_status": "Cancelled by user. Use LAP-generated static GLBs with translation and facing rotation; no rigging or skeletal animation. Preserve cat hopping, bean rolling and stun gameplay.",
+  "gameplay": "First person, manual ballistic throwing, sparse initial platforms. Sigma cannot catch on live platforms; mouse speed +20%, pink pursuit chance 5% every 20s ignores platform protection. Cat hops continuously."
+}

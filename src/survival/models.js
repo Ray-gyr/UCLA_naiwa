@@ -1,0 +1,18 @@
+export const MODELS={
+  sigma:{url:'/models/sigma.glb',height:1.25,name:'西格玛奶蛙'},
+  frog:{url:'/models/frog.glb',height:.58,name:'奶蛙'},
+  small:{url:'/models/small.glb',height:.48,name:'小奶蛙'},
+  mouse:{url:'/models/mouse.glb',height:.58,name:'奶鼠'},
+  pink:{url:'/models/pink.glb',height:.58,name:'奶粉'},
+  bean:{url:'/models/bean.glb',height:.42,name:'奶豆'},
+  chicken:{url:'/models/chicken.glb',height:.52,name:'奶鸡'},
+  cat:{url:'/models/cat.glb',height:.50,name:'奶猫'},
+  egg:{url:'/models/egg.glb',height:.24,name:'奶蛋'},
+  poop:{url:'/models/poop.glb',height:.23,name:'奶屎'},
+  dog:{url:'/models/dog.glb',height:.55,name:'奶狗'},
+  rabbit:{url:'/models/rabbit.glb',height:.62,name:'奶兔'},
+  fish:{url:'/models/fish.glb',height:.60,name:'奶鱼'},
+  soy:{url:'/models/soy.glb',height:.58,name:'豆奶'},
+  bottle:{url:'/models/bottle.glb',height:.55,name:'奶瓶'},
+  tea:{url:'/models/tea.glb',height:.58,name:'奶茶'},
+};
