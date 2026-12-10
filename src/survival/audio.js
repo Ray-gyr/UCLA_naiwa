@@ -1,9 +1,11 @@
+import {STEP_SOUNDS,STEP_SLOT} from './config.js';
 const rand=(a,b)=>a+Math.random()*(b-a);
 export class GameAudio {
   constructor(){this.context=null;this.buffers={};this.muted=false;this.ready=null;this.active=new Set();this.ambient=null;this.whiteBuffer=null;}
   async unlock(){
     this.context??=new (window.AudioContext||window.webkitAudioContext)();await this.context.resume();
-    this.ready??=Promise.all([['start','嘎嘎滴啦虾.mp3'],['egg','安迪.mp3'],['laugh','奶蛙-桌宠笑声.wav']].map(async([key,file])=>{try{const r=await fetch(`/assets/voices/${encodeURIComponent(file)}`);if(!r.ok)throw Error('audio');this.buffers[key]=await this.context.decodeAudioData(await r.arrayBuffer());}catch{}}));
+    const load=async(key,url)=>{try{const r=await fetch(url);if(!r.ok)throw Error('audio');this.buffers[key]=await this.context.decodeAudioData(await r.arrayBuffer());}catch{}};
+    this.ready??=Promise.all([...[['start','嘎嘎滴啦虾.mp3'],['egg','安迪.mp3'],['laugh','奶蛙-桌宠笑声.wav']].map(([key,file])=>load(key,`/assets/voices/${encodeURIComponent(file)}`)),...Object.entries(STEP_SOUNDS).map(([surface,url])=>load(`step-${surface}`,url))]);
     await this.ready;
   }
   get live(){return !this.muted&&this.context&&this.context.state==='running';}
@@ -19,17 +21,19 @@ export class GameAudio {
   stop(){for(const source of this.active){try{source.stop();}catch{}}this.active.clear();this.stopAmbient();}
   noiseBuffer(seconds,shape=2){const c=this.context,length=Math.floor(c.sampleRate*seconds),b=c.createBuffer(1,length,c.sampleRate),data=b.getChannelData(0);for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length)**shape;return b;}
   white(){if(!this.whiteBuffer){const c=this.context,b=c.createBuffer(1,c.sampleRate,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.whiteBuffer=b;}return this.whiteBuffer;}
-  // Wading step: a bright splash whose band sweeps down, a dull slosh underneath and a
-  // few bubble "blips". Every parameter is randomised so no two steps sound alike.
-  water(pos,listener){
-    if(!this.live)return;const c=this.context,now=c.currentTime,d=Math.hypot(pos.x-listener.x,pos.y-listener.y);
-    const out=c.createGain();out.gain.value=Math.max(.15,1-d/2200)*rand(.8,1.1);const pan=c.createStereoPanner();pan.pan.value=Math.max(-1,Math.min(1,(pos.x-listener.x)/500));out.connect(pan);pan.connect(c.destination);
-    const noise=(len,offset=rand(0,.7))=>{const s=c.createBufferSource();s.buffer=this.white();s.start(now,offset,len);return s;};
-    const splash=noise(.26),band=c.createBiquadFilter(),sg=c.createGain();band.type='bandpass';band.Q.value=.9;band.frequency.setValueAtTime(rand(1500,2300),now);band.frequency.exponentialRampToValueAtTime(rand(320,480),now+.2);
-    sg.gain.setValueAtTime(.0001,now);sg.gain.exponentialRampToValueAtTime(rand(.2,.3),now+.012);sg.gain.exponentialRampToValueAtTime(.0001,now+.25);splash.connect(band);band.connect(sg);sg.connect(out);
-    const slosh=noise(.18),low=c.createBiquadFilter(),lg=c.createGain();low.type='lowpass';low.frequency.value=rand(280,420);lg.gain.setValueAtTime(.0001,now);lg.gain.exponentialRampToValueAtTime(rand(.25,.35),now+.03);lg.gain.exponentialRampToValueAtTime(.0001,now+.18);slosh.connect(low);low.connect(lg);lg.connect(out);
-    for(let i=0,n=2+Math.floor(Math.random()*3);i<n;i++){const t=now+rand(.03,.17),o=c.createOscillator(),g=c.createGain(),f=rand(650,1500);o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*rand(1.4,1.9),t+.03);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(rand(.015,.045),t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.045);o.connect(g);g.connect(out);o.start(t);o.stop(t+.05);}
+  // Footstep from the recorded clips: a random slot (never the same one twice in a row), slightly
+  // varied speed and level, panned a touch towards the foot that lands. surface: 'water' | 'slab'.
+  step(surface,{foot=0,volume=1,pos=null,listener=null}={}){
+    const buffer=this.buffers[`step-${surface}`];if(!this.live||!buffer)return;
+    const c=this.context,slots=Math.max(1,Math.floor(buffer.duration/STEP_SLOT+.01)),last=this.lastStep?.[surface];
+    let slot=Math.floor(Math.random()*slots);if(slots>1&&slot===last)slot=(slot+1+Math.floor(Math.random()*(slots-1)))%slots;(this.lastStep??={})[surface]=slot;
+    const source=c.createBufferSource();source.buffer=buffer;source.playbackRate.value=rand(.93,1.07);
+    const d=pos&&listener?Math.hypot(pos.x-listener.x,pos.y-listener.y):0,gain=c.createGain();gain.gain.value=(surface==='water'?.62:.5)*volume*rand(.85,1)*Math.max(.15,1-d/2200);
+    const pan=c.createStereoPanner();pan.pan.value=Math.max(-1,Math.min(1,pos&&listener?(pos.x-listener.x)/500:foot*.14));
+    source.connect(gain);gain.connect(pan);pan.connect(c.destination);this.track(source);source.start(c.currentTime,slot*STEP_SLOT,STEP_SLOT);
   }
+  // A splash while standing still in the water (the engine's idle "you made noise" event).
+  water(pos,listener){this.step('water',{pos,listener,volume:.8});}
   // Like knocking the shrine frog: every throw picks a random pitch/speed, so it never sounds the same twice.
   throw(kind){
     if(!this.live)return;const c=this.context,now=c.currentTime;

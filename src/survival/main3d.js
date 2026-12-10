@@ -59,7 +59,7 @@ async function start(){
   if(submitting)return;submitting=true;const current=++run;$('#start').disabled=true;$('#start').textContent='正在把你推下水…';audio.stop();
   try{await audio.unlock();}catch{message('音频暂时不可用，可以继续游戏');}
   // Load the models and claim the name at the same time; a taken name is reported without waiting for the models.
-  const loading=(async()=>{try{renderer3d??=new Renderer3D(canvas);await renderer3d.prepare(selected);return true;}catch(error){console.error(error);return false;}})();
+  const loading=(async()=>{try{renderer3d??=new Renderer3D(canvas);renderer3d.onStep=(surface,foot,volume)=>audio.step(surface,{foot,volume});await renderer3d.prepare(selected);return true;}catch(error){console.error(error);return false;}})();
   let remote=null;try{remote=await request({action:'start',name:safeName(),character:selected,account});}catch(error){if(error.code==='name-taken'&&current===run){submitting=false;$('#start').disabled=false;$('#start').innerHTML='下水 <span>↗</span>';askName(error.message);return;}}
   if(!await loading){message('三维模型加载失败，请刷新重试');submitting=false;$('#start').disabled=false;$('#start').innerHTML='下水 <span>↗</span>';return;}
   if(current!==run)return;
@@ -92,7 +92,7 @@ function caught(e){
   if(document.pointerLockElement===canvas)document.exitPointerLock();
   $('#scare').className='on';setTimeout(()=>{if(current===run&&dying)finish();},SCARE_MS);
 }
-function events(){for(const e of game.drain()){if(e.type==='message')message(e.text);if(e.type==='egg')audio.landEgg(e,game.player);if(e.type==='plop')audio.plop(e,game.player);if(e.type==='water')audio.water(e,game.player);if(e.type==='laugh')audio.play('laugh',e,game.player);if(e.type==='pickup')message(e.kind==='egg'?'捡到奶蛋 +1 · 还是温的':'捡到奶屎 +1 · 别问');if(e.type==='caught')caught(e);}}
+function events(){for(const e of game.drain()){if(e.type==='message')message(e.text);if(e.type==='egg')audio.landEgg(e,game.player);if(e.type==='plop')audio.plop(e,game.player);if(e.type==='water'&&!game.moving)audio.water(e,game.player);if(e.type==='laugh')audio.play('laugh',e,game.player);if(e.type==='pickup')message(e.kind==='egg'?'捡到奶蛋 +1 · 还是温的':'捡到奶屎 +1 · 别问');if(e.type==='caught')caught(e);}}
 const hudCache=new Map(),coarse=matchMedia('(pointer:coarse)');
 function put(el,key,value){const id=el+'|'+key;if(hudCache.get(id)===value)return;hudCache.set(id,value);const node=typeof el==='string'?$(el):el;if(key==='text')node.textContent=value;else node[key]=value;}
 function updateHUD(){
@@ -166,5 +166,5 @@ $('#quit').onclick=()=>{game.alive=false;game.reason=QUIT;finish();};
 $('#jump-touch').onclick=()=>{if(game?.alive&&!paused)game.jump();};
 $('#throw-touch').onclick=()=>action('throw');$('#skill-touch').onclick=()=>action('skill');
 $('#refresh').onclick=loadBoard;$('#sound').onclick=()=>{audio.setMuted(!audio.muted);$('#sound').textContent=`声音 ${audio.muted?'关':'开'}`;};
-if(import.meta.env?.DEV)window.__naiwa={get game(){return game;},get renderer(){return renderer3d;},start};
+if(import.meta.env?.DEV)window.__naiwa={get game(){return game;},get renderer(){return renderer3d;},audio,start};
 loadBoard();

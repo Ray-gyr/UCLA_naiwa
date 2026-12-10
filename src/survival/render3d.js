@@ -60,7 +60,7 @@ export class Renderer3D{
     for(const map of [this.boards,this.entities,this.noises]){for(const object of map.values())this.scene.remove(object);map.clear();}
     if(this.player)this.scene.remove(this.player);if(this.enemy)this.scene.remove(this.enemy);
     if(this.hunter){this.scene.remove(this.hunter);this.hunter=null;}
-    this.hands.reset();this.heldKind=null;this.death=null;this.view={fov:78,phase:0,speed:0,side:0,turn:0,tilt:0,roll:0,floor:null,px:null,py:null};this.turnAcc=0;this.pitchAcc=0;this.camera.fov=78;this.camera.updateProjectionMatrix();
+    this.hands.reset();this.heldKind=null;this.death=null;this.view={air:false,fov:78,phase:0,speed:0,side:0,turn:0,tilt:0,roll:0,floor:null,px:null,py:null};this.turnAcc=0;this.pitchAcc=0;this.camera.fov=78;this.camera.updateProjectionMatrix();
     this.playerId=g.character;this.player=this.make(g.character);this.enemy=this.make('sigma');
     this.player.visible=false;this.yaw=0;this.pitch=-.10;this.hands.setColor(CHARACTERS.find(c=>c.id===g.character).color);
     this.camera.position.set(g.player.x/100,.55,g.player.y/100);this.camera.rotation.set(this.pitch,-this.yaw,0,'YXZ');
@@ -132,8 +132,12 @@ export class Renderer3D{
     const run=g.alive?Math.min(1.6,Math.hypot(vx,vz)/R.playerSpeed):0;v.speed+=(run-v.speed)*ease(8);
     const c=Math.cos(this.yaw),s=Math.sin(this.yaw),side=g.alive?(vx*c+vz*s)/R.playerSpeed:0;v.side+=(side-v.side)*ease(7);
     v.turn+=(this.turnAcc/dt-v.turn)*ease(10);v.tilt+=(this.pitchAcc/dt-v.tilt)*ease(10);this.turnAcc=0;this.pitchAcc=0;
-    const k=this.calm?0:Math.min(1,v.speed);
-    if(!g.airborne&&k>.05)v.phase+=dt*(7+5*k);
+    // Footfalls happen at the bottom of the head bob (phase = n·π); each one plays a step sound via onStep.
+    // Cadence: ~0.42 s per step at full walking speed (STEP_RATE at speed 1). Reduced motion keeps the steps, not the bob.
+    const stride=Math.min(1,v.speed),k=this.calm?0:stride,surface=g.boardAt(pos)?.active?'slab':'water';
+    if(g.alive&&v.air&&!g.airborne){v.phase=Math.floor(v.phase/Math.PI)*Math.PI+.01;this.onStep?.(surface,0,1.25);}
+    else if(g.alive&&!g.airborne&&!g.roll&&stride>.05){const before=Math.floor(v.phase/Math.PI);v.phase+=dt*(4.5+3*stride);const now=Math.floor(v.phase/Math.PI);if(now>before)this.onStep?.(surface,now%2?1:-1,.75+.25*stride);}
+    v.air=g.airborne;
     const bob=(Math.abs(Math.sin(v.phase))-.5)*.028*k;
     const roll=this.calm?0:Math.sin(v.phase)*.005*k-v.side*.03-Math.max(-.035,Math.min(.035,v.turn*.008));
     v.roll+=(roll-v.roll)*ease(12);

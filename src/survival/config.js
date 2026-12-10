@@ -25,6 +25,9 @@ export const PORTRAITS = {
   soy:new URL('../../references/originals/14-soy.png',import.meta.url).href,
 };
 
+// Footstep clips cut by scripts/make-survival-steps.mjs: one footfall per STEP_SLOT-second slot.
+export const STEP_SOUNDS = {water:new URL('./media/steps-water.wav',import.meta.url).href,slab:new URL('./media/steps-slab.wav',import.meta.url).href};
+export const STEP_SLOT = .4;
 export const ITEMS = {
   egg:{name:'奶蛋',use:'扔出去吵醒他',icon:new URL('./media/egg.webp',import.meta.url).href},
   poop:{name:'奶屎',use:'让他滑一跤',icon:new URL('./media/poop.webp',import.meta.url).href},

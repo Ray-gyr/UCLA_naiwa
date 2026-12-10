@@ -5,6 +5,7 @@
 **以下素材不在 MIT 授权范围内**，版权归各自原作者所有，仅用于本非商业粉丝站，未经原作者许可请勿复用：
 
 - `assets/pics/`、`assets/voices/` 里的奶蛙图片和音效
+- `assets/voices/` 中的两段脚步录音（`freeeverythingxx-walking-on-concrete-ver-2-268513.mp3`、`morganfilm-walking-fast-in-water-168151.mp3`，文件名为原下载名）版权归原作者，切出的 `src/survival/media/steps-*.wav` 同样不在 MIT 范围
 - 由它们生成的 `src/media/`、`public/og.png`、`public/favicon.png`、`public/apple-touch-icon.png`
 - `references/` 中的角色参考图、三视图，以及 `public/models/` 中基于这些角色制作的三维模型和贴图
 
