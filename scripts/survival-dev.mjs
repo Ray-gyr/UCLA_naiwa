@@ -13,7 +13,7 @@ const server=createServer(async(req,res)=>{
     if(!['GET','POST'].includes(req.method)){res.writeHead(405);return res.end();}
     let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>4096){res.writeHead(413);return res.end();}}
     const request=new Request(url,{method:req.method,...(req.method==='POST'?{body:raw}:{})});
-    const result=await (req.method==='GET'?GET():POST(request));
+    const result=await (req.method==='GET'?GET(request):POST(request));
     res.writeHead(result.status,Object.fromEntries(result.headers));res.end(await result.text());
   }catch{res.writeHead(500);res.end('Server error');}
 });

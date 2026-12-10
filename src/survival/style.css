@@ -1,5 +1,8 @@
 :root{--ink:#d7dccf;--dim:#7f8b84;--bg:#050a0b;--panel:#0d1617;--line:#22312f;--acid:#d8cf8e;--blood:#a3241b;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg);color-scheme:dark}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#12302e 0,#081213 45%,var(--bg) 80%)}
+*{box-sizing:border-box}
+/* Even out line lengths everywhere (inherited), so no line ends with just a word or two. */
+body{text-wrap:balance}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#12302e 0,#081213 45%,var(--bg) 80%)}
 /* Film grain + scanlines over everything. */
 body:before{content:'';position:fixed;inset:-50%;z-index:30;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain .5s steps(4) infinite}
 body:after{content:'';position:fixed;inset:0;z-index:30;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#00000022 2px 3px)}
@@ -37,7 +40,7 @@ main{max-width:1150px;padding:20px;margin:auto}
 #notice{position:absolute;top:15px;left:10px;right:10px;margin:auto;width:fit-content;max-width:80%;text-align:center;pointer-events:none;color:#efe7cf;font-size:14px;text-shadow:0 1px 3px #000,0 0 12px #000;text-wrap:balance;transition:opacity .4s}
 kbd{border:1px solid #555;padding:1px 4px;border-radius:2px;font:inherit}
 .result{margin:20px 0;padding:20px;border:1px solid #444;text-align:center}.result h2{margin:0 0 14px;font-size:26px;color:#f1dc7e}.result .eyebrow{display:block;font-size:12px;color:var(--dim)}.result>strong{font-size:52px;font-variant-numeric:tabular-nums;color:#efe7cf}.result p{font-size:13px;color:#aab3a7;line-height:1.7}.result button{margin:8px 5px}
-.bottom-grid{max-width:600px;border-top:1px solid var(--line);margin-top:24px;padding-top:20px}#board-status{font-size:12px;color:var(--dim)}.rank{display:grid;grid-template-columns:25px 1fr auto;gap:12px;padding:10px 0;border-top:1px solid #1b2626;font-size:13px}.rank small{display:block;color:var(--dim);font-size:11px;margin-top:4px}.rank strong{font-variant-numeric:tabular-nums}.empty{font-size:12px;color:var(--dim)}
+.bottom-grid{max-width:600px;border-top:1px solid var(--line);margin-top:24px;padding-top:20px}#board-status{font-size:12px;color:var(--dim)}.rank{display:grid;grid-template-columns:30px 1fr auto;gap:12px;padding:10px 0;border-top:1px solid #1b2626;font-size:13px}.rank small{display:block;color:var(--dim);font-size:11px;margin-top:4px}.rank strong{font-variant-numeric:tabular-nums}.empty{font-size:12px;color:var(--dim)}
 .touch-controls{display:none}
 #pause-overlay{position:absolute;inset:0;background:#050a0be0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}#pause-overlay h2{font-size:26px;margin:0;color:#e8e2c6}#pause-overlay p{margin:0 0 10px;color:var(--dim);font-size:13px}
 [hidden]{display:none!important}button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--acid);outline-offset:2px}
@@ -70,3 +73,28 @@ body.playing .result{position:fixed;inset:0;margin:auto;width:min(440px,90vw);he
 body.dying .hud,body.dying #control-hints,body.dying #crosshair,body.dying #hotbar,body.dying #notice,body.dying #look-hint,body.has-result #control-hints,body.has-result #crosshair,body.has-result #hotbar{display:none}body.has-result #scare{opacity:1;background:#0b1414;animation:none}
 @media(pointer:coarse){#control-hints{display:none}body.playing .touch-controls{display:flex;position:absolute;left:18px;right:18px;bottom:18px;z-index:4;margin:0;pointer-events:none}body.playing .touch-controls>*{pointer-events:auto}body.playing .hud{inset:12px 14px auto}#look-hint{display:none}}
 @media(prefers-reduced-motion:reduce){body:before,.intro h1,.intro h1:after,.character:hover{animation:none}#scare.on{animation-duration:.01s}}
+
+/* Name dialog: a cream index card taped over the dark lobby. */
+#name-dialog{width:min(380px,92vw);padding:0;border:0;border-radius:3px;background:#e9e3cd;color:#252a26;box-shadow:0 20px 60px #000c,inset 0 0 40px #6b5a3a30;overflow:visible}
+#name-dialog::backdrop{background:#050a0bcc;backdrop-filter:blur(2px)}
+#name-dialog[open]{animation:card-in .22s ease-out}
+@keyframes card-in{from{transform:translateY(14px) rotate(-2deg);opacity:0}to{transform:none;opacity:1}}
+#name-form{position:relative;padding:26px 24px 20px}
+#name-form .tape{position:absolute;left:50%;top:-9px;width:70px;height:18px;margin-left:-35px;background:#c9c08acc;transform:rotate(-3deg)}
+#name-form h2{margin:0 0 8px;font-size:22px;color:#252a26}
+#name-form p{margin:0 0 16px;font-size:13px;line-height:1.7;color:#5c5444}
+#name-dialog-input{display:block;width:100%;padding:11px 12px;font-size:16px;border:2px solid #252a26;border-radius:2px;background:#fffdf4;color:#1c1f1c}
+#name-dialog-input:focus-visible{outline:2px solid var(--blood);outline-offset:2px}
+#name-error{min-height:20px;margin:6px 0 10px!important;color:var(--blood)!important;font-weight:700}
+#name-error:empty{visibility:hidden}
+.dialog-actions{display:flex;justify-content:flex-end;gap:10px}
+.dialog-actions button:not(.primary){background:transparent;border-color:#8b8370;color:#3b3a33}
+.dialog-actions button:not(.primary):hover{background:#ddd6bf}
+@media(prefers-reduced-motion:reduce){#name-dialog[open]{animation:none}}
+
+/* Leaderboard: top 100 in a scroll box, your own row highlighted, your rank underneath. */
+#ranking{position:relative;max-height:min(560px,60vh);overflow-y:auto;scrollbar-color:#2a3a38 transparent;padding-right:6px}
+.rank.mine{background:#d8cf8e17;color:var(--acid);margin:0 -8px;padding-left:8px;padding-right:8px}
+.rank.mine small{color:#b8b07a}
+#my-rank{margin:12px 0 0;padding:10px 12px;border:1px dashed #d8cf8e55;color:var(--acid);font-size:13px}
+#selected-info .description{display:block} /* own block so text-wrap:balance can even its lines */

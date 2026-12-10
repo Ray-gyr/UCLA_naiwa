@@ -17,7 +17,7 @@ npm run dev:survival
 
 复制 `.env.example` 为 `.env`，填写 `UPSTASH_REDIS_REST_URL` 和 `UPSTASH_REDIS_REST_TOKEN`；也兼容原神社使用的 `KV_REST_API_URL` / `KV_REST_API_TOKEN`。部署到 Vercel 时设置同名服务端环境变量。不要给变量添加 `VITE_` 前缀，也不要提交 `.env`。
 
-`api/survival.js` 记录姓名、角色、存活秒数，按时间降序返回前 20 名。使用独立 Redis 前缀 `naiwa:survival:v1`，不会覆盖神社统计。未配置数据库时保留本机记录。成绩接口校验签名、重复提交与服务器经过时间，但客户端游戏不具备完整防作弊能力。
+开局前必须填名字：没填就点「下水」会弹出「签个名再下水」弹窗（规则和接口一致：去掉首尾空格后 1–24 字、不含控制字符），名字存在本机 localStorage `naiwa:survival:name`，下次自动带上。`api/survival.js` 记录姓名、角色、存活秒数，按时间降序返回前 100 名。**账户 = 设备**：浏览器第一次打开时生成随机账户 id（localStorage `naiwa:survival:account`，不在排行榜接口里返回），一个账户只留最高纪录。**名字独占**：名字去掉首尾空格、全半角统一、不分大小写后比较，被别的账户占用时 `start` 返回 409，前端重新弹出名字弹窗；账户改名会释放旧名字。榜上只显示前 100 名（`TOP`，前后端各一处），自己的那行高亮；100 名以外只在榜下显示「你目前第 X 名」，结算页也会说排第几名。数据在 `naiwa:survival:v2:*`（`scores` 有序集合：账户 → 秒数；`rows` 账户 → 名字/角色/秒数；`names` 名字 → 账户；`accounts` 账户 → 名字），旧的 `v1` 数据没有动。使用独立 Redis 前缀 `naiwa:survival:v1`，不会覆盖神社统计。未配置数据库时保留本机记录。成绩接口校验签名、重复提交与服务器经过时间，但客户端游戏不具备完整防作弊能力。
 
 ## 构建与验证
 

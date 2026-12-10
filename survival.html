@@ -4,7 +4,7 @@
 <main><section class="lobby" id="lobby">
 <div class="intro"><h1 data-text="午夜泳池">午夜泳池</h1><p class="lore">闭馆以后，泳池里还剩一只奶蛙。<br>它很大。它听得见。<b>它想抱你。</b></p><ul class="rules"><li>踩水会出声，他会顺着声音找过来</li><li>站在浮板上他抓不到你，但浮板踩上 5 秒就沉</li><li>扔奶蛋把他引开，扔奶屎让他滑一跤</li></ul></div>
 <div class="section-title"><h2>选一只今晚下水的奶蛙</h2><span>7 只自愿报名（其实没有）</span></div><div id="characters" class="characters"></div>
-<div class="launch"><label>遗言署名<input id="name" maxlength="24" placeholder="无名奶蛙" autocomplete="nickname"></label><div id="selected-info"></div><button id="start" class="primary">下水 <span>↗</span></button></div>
+<div class="launch"><label>遗言署名（必填）<input id="name" maxlength="24" placeholder="比如：奶杰瑞" autocomplete="nickname"></label><div id="selected-info"></div><button id="start" class="primary">下水 <span>↗</span></button></div>
 <div class="item-placeholders"><span>随身遗物</span><b>奶蛋 · 扔出去吵醒他</b><b>奶屎 · 让他滑一跤</b><b class="locked-item">🔒 奶瓶 · 还在冰箱里</b><b class="locked-item">🔒 奶茶 · 被他喝掉了</b></div></section>
 <section class="arena" id="arena" hidden>
 <div class="hud"><div><span class="eyebrow">你还活着</span><strong id="timer">00:00.0</strong></div><div class="hud-right"><button id="pause">暂停</button></div></div>
@@ -15,4 +15,5 @@
 <div id="pause-overlay" hidden><h2>时间停止了</h2><p>西格玛也停下来等你。</p><button id="resume" class="primary">回到水里</button><button id="quit">放弃治疗</button></div></div>
 <div class="touch-controls"><div id="stick" aria-label="拖动摇杆移动"><span></span></div><div><button id="jump-touch">跳跃</button><button id="throw-touch">投掷</button><button id="skill-touch">技能</button></div></div></section>
 <section class="result" id="result" hidden><h2 id="result-title">你被抱走了</h2><span class="eyebrow">坚持了</span><strong id="final-time"></strong><p id="result-reason"></p><p id="save-state" role="status"></p><button id="again" class="primary">再死一次</button><button id="choose">换一只送</button></section>
-<section class="bottom-grid"><div class="leaderboard"><div class="section-title"><h2>活得最久的奶蛙</h2><button id="refresh">刷新 ↻</button></div><p id="board-status"></p><div id="ranking"></div></div></section></main></div><script type="module" src="/src/survival/main3d.js"></script></body></html>
+<section class="bottom-grid"><div class="leaderboard"><div class="section-title"><h2>活得最久的奶蛙</h2><button id="refresh">刷新 ↻</button></div><p id="board-status"></p><div id="ranking"></div><p id="my-rank" hidden></p></div></section></main>
+<dialog id="name-dialog" aria-labelledby="name-dialog-title"><form id="name-form" novalidate><span class="tape" aria-hidden="true"></span><h2 id="name-dialog-title">签个名再下水</h2><p>西格玛抱人之前，想先知道你叫什么。<br>这个名字会刻在幸存者榜上。</p><input id="name-dialog-input" maxlength="24" autocomplete="nickname" placeholder="比如：奶杰瑞" aria-describedby="name-error"><p id="name-error" role="alert"></p><div class="dialog-actions"><button type="button" id="name-cancel">再想想</button><button type="submit" class="primary">就叫这个 · 下水</button></div></form></dialog></div><script type="module" src="/src/survival/main3d.js"></script></body></html>
