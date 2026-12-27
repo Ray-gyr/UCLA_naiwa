@@ -9,7 +9,7 @@ export const CHARACTERS = [
   ...[['dog','奶狗'],['rabbit','奶兔'],['fish','奶鱼'],['soy','豆奶']].map(([id,name])=>({id,name,locked:true,tag:'没敢来',description:'它说今晚有事。我们都知道它是怕了。',color:'#adafa2'})),
 ];
 export const PLAYABLE = CHARACTERS.filter(c=>!c.locked);
-export const RULES = Object.freeze({width:3000,height:2300,board:160,spacing:280,initialBoardChance:.55,collapse:5,warning:2,regenerate:30,regenerateRadius:320,playerSpeed:165,mouseSpeedMultiplier:1.2,pinkCheckInterval:20,pinkChance:.05,pinkSpeed:350,pinkDuration:8,monsterSpeed:400,monsterRadius:22,arm:48,itemInterval:6,itemLifetime:30,eggSeparation:376,throwSpeed:430,throwLift:110,gravity:980,jumpSpeed:310,catJumpMultiplier:1.342,idleSplash:5});
+export const RULES = Object.freeze({width:3000,height:2300,board:160,spacing:280,initialBoardChance:.55,collapse:5,warning:2,regenerate:30,regenerateRadius:320,playerSpeed:165,mouseSpeedMultiplier:1.2,pinkCheckInterval:20,pinkChance:.05,pinkSpeed:350,pinkDuration:8,monsterSpeed:190,monsterRamp:1,monsterSpeedMax:600,monsterRadius:22,arm:48,itemInterval:6,itemLifetime:30,eggSeparation:376,throwSpeed:430,throwLift:110,gravity:980,jumpSpeed:310,catJumpMultiplier:1.342,idleSplash:5});
 
 export const PORTRAITS = {
   frog:new URL('../../references/views/frog/front.webp',import.meta.url).href,

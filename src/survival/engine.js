@@ -9,6 +9,7 @@ export class SurvivalGame {
     this.boards=[];this.sites=[];this.items=[];this.projectiles=[];this.traps=[];this.noises=[];this.eggs=1;this.poops=0;
     this.cooldown=0;this.quietUntil=0;this.pinkUsed=false;this.pinkUntil=0;this.invulnerableUntil=3;this.roll=null;this.jumpHeight=0;this.jumpVelocity=0;this.airborne=false;this.jumpHeld=false;this.nextIdleSplash=5;
     this.pinkHunter=null;this.nextPinkCheck=R.pinkCheckInterval;this.lookDirection={x:0,y:-1};
+    this.tuning={base:R.monsterSpeed,ramp:R.monsterRamp,max:R.monsterSpeedMax};
     this.wasWater=false;this.nextRegen=30;this.nextItem=2;this.nextEgg=15;this.nextStep=0;this.boardId=null;this.boardSince=0;this.lastDirection={x:1,y:0};this.id=0;
     for(let y=76;y<R.height;y+=R.spacing) for(let x=120;x<R.width;x+=R.spacing)this.sites.push({x,y});
     // Always begin safely on a board.
@@ -53,6 +54,9 @@ export class SurvivalGame {
     e.angle=best.moved>1e-6?Math.atan2(best.p.y-e.y,best.p.x-e.x):base;
     e.x=best.p.x;e.y=best.p.y;return best.moved;
   }
+  // Sigma gets hungrier: chase speed starts at `base` and climbs `ramp` per second up to `max`.
+  // `tuning` is per game so the balance simulator can try other values (RULES is frozen).
+  monsterSpeed(){const t=this.tuning;return Math.min(t.max,t.base+t.ramp*this.time);}
   capacity(){return this.character==='chicken'?5:3;}
   count(){return this.eggs+this.poops;}
   spawnItem(kind){
@@ -150,7 +154,7 @@ export class SurvivalGame {
           e.wanderSince=this.time;
         }
       }
-      const target=e.target||e.wander;const d=distance(e,target)||1;const speed=e.target?R.monsterSpeed:R.monsterSpeed*.45;this.moveEnemy(e,target,Math.min(d,speed*dt));
+      const target=e.target||e.wander;const d=distance(e,target)||1;const speed=this.monsterSpeed()*(e.target?1:.45);this.moveEnemy(e,target,Math.min(d,speed*dt));
       const trap=this.traps.find(t=>distance(t,e)<42);if(trap){e.stunUntil=this.time+3;this.traps=this.traps.filter(t=>t!==trap);this.emit('message',{text:'西格玛踩到奶屎，摔了个大马趴（3 秒）'});this.emit('fall',{x:e.x,y:e.y});}
       if(this.time>=e.stunUntil&&distance(e,p)<=R.arm+p.r)this.catch('西格玛奶蛙给了你一个温暖的拥抱。你没撑住。');
     }

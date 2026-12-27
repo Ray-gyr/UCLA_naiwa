@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "dev:survival": "node scripts/survival-dev.mjs",
     "test:survival": "node --test tests/survival*.test.js",
+    "sim:survival": "node scripts/survival-sim.mjs",
     "build:survival:standalone": "node scripts/build-survival-3d-standalone.mjs",
     "build:survival:3d": "node scripts/build-survival-3d-standalone.mjs"
   },
